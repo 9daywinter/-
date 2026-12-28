@@ -279,7 +279,7 @@
 
 <script>
 import { api, parseWeeks } from "../../utils/api";
-import { DAY_NAMES, DEFAULT_EVENT_ICON, EVENT_ICONS, SLOT_COUNT, SLOT_TIMES, schoolScheduleFor, slotTimesFor, TIME_STATUS, courseColor } from "../../utils/slots";
+import { DAY_NAMES, DEFAULT_EVENT_ICON, EVENT_ICONS, SLOT_COUNT, SLOT_TIMES, courseWeeks, slotTimesFor, TIME_STATUS, courseColor } from "../../utils/slots";
 
 const hms = (t) => {
   const [h, m] = t.split(":").map(Number);
@@ -473,7 +473,7 @@ export default {
         const wd = new Date().getDay() || 7;
         const week = this.term ? this.term.current_week : 0;
         v.courses = this.courses
-          .filter((c) => c.day_of_week === wd && (c.weeks || []).includes(week))
+          .filter((c) => c.day_of_week === wd && courseWeeks(c, this.term).includes(week))
           .sort((a, b) => a.start_slot - b.start_slot);
         const now = new Date();
         const tmr = new Date(now.getTime() + 86400000);
@@ -644,8 +644,8 @@ export default {
       for (let d = 1; d <= 7; d++) rows[d] = [];
       let count = 0;
       for (const c of this.courses) {
-        const weeks = c.weeks || [];
-        if (weeks.length && !weeks.includes(this.week)) continue; // 空 = 每周都上
+        const weeks = courseWeeks(c, this.term);
+        if (!weeks.includes(this.week)) continue;
         if (!rows[c.day_of_week]) rows[c.day_of_week] = [];
         rows[c.day_of_week].push(c);
         count++;
@@ -893,8 +893,8 @@ export default {
       return `第 ${c.start_slot}-${c.end_slot} 节 · ${t[c.start_slot - 1][0]}-${t[c.end_slot - 1][1]}`;
     },
     courseWeeksText(c) {
-      const w = c.weeks || [];
-      if (!w.length) return "周次未知";
+      const w = courseWeeks(c, this.term);
+      if (!w.length) return "已无剩余上课周";
       if (w.length === this.term.total_weeks) return "每周都上";
       return `第 ${w[0]}-${w[w.length - 1]} 周`;
     },
@@ -941,14 +941,16 @@ export default {
     },
     async skipWeek(c) {
       // 本周停课 = 周次数组去掉当前查看周（可再编辑周次恢复）
-      const weeks = (c.weeks || []).filter((x) => x !== this.week);
-      if (weeks.length === (c.weeks || []).length) {
+      const originalWeeks = courseWeeks(c, this.term);
+      const weeks = originalWeeks.filter((x) => x !== this.week);
+      if (weeks.length === originalWeeks.length) {
         uni.showToast({ title: `本来第${this.week}周就没课`, icon: "none" });
         return;
       }
       await api.put("/api/courses/" + c.id, {
         ...c,
         weeks,
+        weeks_explicit: true,
         remark: this.addMark(c.remark, `第${this.week}周停课`),
       });
       uni.showToast({ title: `第${this.week}周已停课`, icon: "none" });
@@ -970,7 +972,7 @@ export default {
         end_slot: c ? c.end_slot : 1,
         fromWeekText: String(this.week),
         weeksText: mode === "move" ? String(this.week) : c
-          ? (c.weeks || []).join(",")
+          ? courseWeeks(c, this.term).join(",")
           : `1-${total}`,
       };
       this.weeksPlaceholder = `1-${total}（1-${total} 每周）`;
@@ -1000,7 +1002,9 @@ export default {
         start_slot: this.form.start_slot,
         end_slot: this.form.end_slot,
         weeks,
+        weeks_explicit: !!this.form.weeksText.trim(),
       };
+      if (body.weeks_explicit && !weeks.length) { uni.showToast({title:"周次超出学期范围",icon:"none"}); return; }
       try {
         if (mode === "edit") {
           await api.put("/api/courses/" + this._courseFormId, { ...body, remark: this._editRemark || "" });
@@ -1011,15 +1015,17 @@ export default {
           const fromWeeks = parseWeeks(this.form.fromWeekText, this.term.total_weeks);
           const fw = fromWeeks.length ? fromWeeks : [this.week];
           const fromTxt = fw.join("、");
-          const remain = (src.weeks || []).filter((x) => !fw.includes(x));
+          const remain = courseWeeks(src, this.term).filter((x) => !fw.includes(x));
           await api.put("/api/courses/" + src.id, {
             ...src,
             weeks: remain,
+            weeks_explicit: true,
             remark: this.addMark(src.remark, `第${fromTxt}周调出`),
           });
           await api.post("/api/courses", {
             ...body,
             weeks: weeks.length ? weeks : fw,
+            weeks_explicit: true,
             remark: `第${fromTxt}周调入`,
           });
           uni.showToast({ title: "已调课", icon: "none" });

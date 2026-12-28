@@ -74,6 +74,13 @@ export function requireCourseSlots(c, times) {
   if (!validCourseSlots(c, times)) throw new Error("课程「" + (c.name || "未命名") + "」节次超出所选作息（1–" + times.length + "节）或顺序不正确，请先调整");
 }
 
+// 旧版空数组代表每周；明确记录“停课/调出后无剩余周”时不会又在每周显示。
+export function courseWeeks(c, term) {
+  const w = Array.isArray(c.weeks) ? c.weeks : [];
+  if (w.length || c.weeks_explicit || /第[0-9、,，-]+周(?:停课|调出)/.test(c.remark || "")) return w;
+  const count = term ? term.total_weeks : 0;
+  return Array.from({length:count}, (_,i)=>i+1);
+}
 export const SLOT_COUNT = SLOT_TIMES.length;
 export const DAY_NAMES = ["一", "二", "三", "四", "五", "六", "日"];
 

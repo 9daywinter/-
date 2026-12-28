@@ -149,7 +149,9 @@ function courseIntervals(term, courses, dayStr, SLOT_TIMES) {
   const dow = isoWeekday(dayStr);
   const out = [];
   for (const c of courses || []) {
-    if (c.day_of_week !== dow || !(c.weeks || []).includes(week)) continue;
+    const w = Array.isArray(c.weeks) ? c.weeks : [];
+    const explicit = w.length || c.weeks_explicit || /第[0-9、,，-]+周(?:停课|调出)/.test(c.remark || "");
+    if (c.day_of_week !== dow || (explicit && !w.includes(week))) continue;
     if (!SLOT_TIMES[c.start_slot - 1] || !SLOT_TIMES[c.end_slot - 1]) continue;
     out.push({
       lo: hms(SLOT_TIMES[c.start_slot - 1][0]),

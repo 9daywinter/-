@@ -77,6 +77,13 @@ function requireCourseSlots(c, times) {
   if (!validCourseSlots(c, times)) throw new Error("课程「" + (c.name || "未命名") + "」节次超出所选作息（1–" + times.length + "节）或顺序不正确，请先调整");
 }
 
+// 旧版空数组代表每周；明确记录“停课/调出后无剩余周”时不会又在每周显示。
+function courseWeeks(c, term) {
+  const w = Array.isArray(c.weeks) ? c.weeks : [];
+  if (w.length || c.weeks_explicit || /第[0-9、,，-]+周(?:停课|调出)/.test(c.remark || "")) return w;
+  const count = term ? term.total_weeks : 0;
+  return Array.from({length:count}, (_,i)=>i+1);
+}
 const SLOT_COUNT = SLOT_TIMES.length;
 const DAY_NAMES = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -110,9 +117,9 @@ function courseColor(name) {
   return PALETTE[h % PALETTE.length];
 }
 
-return { SLOT_TIMES, SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, validateSlotTimes, makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validCourseSlots, requireCourseSlots, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor };
+return { SLOT_TIMES, SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, validateSlotTimes, makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validCourseSlots, requireCourseSlots, courseWeeks, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor };
 })();
-const { SLOT_TIMES, SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, validateSlotTimes, makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validCourseSlots, requireCourseSlots, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor } = __slots;
+const { SLOT_TIMES, SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, validateSlotTimes, makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validCourseSlots, requireCourseSlots, courseWeeks, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor } = __slots;
 
 const __notice = (function () {
 // 群通知解析 + 一句话时间解析（纯规则，零依赖，无 LLM）
@@ -809,7 +816,7 @@ function dayBusy(term, courses, events, day) {
     if (week >= 1) {
       const dow = dayStart(day).getDay() || 7; // 1=周一…7=周日
       for (const c of courses) {
-        if (c.day_of_week !== dow || !(c.weeks || []).includes(week)) continue;
+        if (c.day_of_week !== dow || !courseWeeks(c, term).includes(week)) continue;
         if (!validCourseSlots(c, SLOT_TIMES)) continue;
         ivs.push([
           hms(SLOT_TIMES[c.start_slot - 1][0]),
@@ -1679,7 +1686,7 @@ function getTerm() {
 
 // ---------- 课程 ----------
 
-const COURSE_KEYS = ["name", "teacher", "location", "day_of_week", "start_slot", "end_slot", "weeks", "remark"];
+const COURSE_KEYS = ["name", "teacher", "location", "day_of_week", "start_slot", "end_slot", "weeks", "weeks_explicit", "remark"];
 
 function listCourses() {
   return load(K.courses, [])
@@ -1781,7 +1788,7 @@ function findCourseConflicts(startAt, endAt, term, courses) {
       const eMin = day === last
         ? toDate(endAt).getHours() * 60 + toDate(endAt).getMinutes() : 24 * 60;
       for (const c of courses) {
-        if (c.day_of_week !== (dayStart(day).getDay() || 7) || !(c.weeks || []).includes(week))
+        if (c.day_of_week !== (dayStart(day).getDay() || 7) || !courseWeeks(c, term).includes(week))
           continue;
         if (!validCourseSlots(c, SLOT_TIMES)) continue;
         for (let slot = c.start_slot; slot <= Math.min(c.end_slot, SLOT_TIMES.length); slot++) {
@@ -1884,7 +1891,7 @@ function listConflicts() {
     for (let j = i + 1; j < courses.length; j++) {
       const a = courses[i], b = courses[j];
       if (a.day_of_week !== b.day_of_week || !validCourseSlots(a, SLOT_TIMES) || !validCourseSlots(b, SLOT_TIMES)) continue;
-      const wa = new Set(a.weeks || []), wb = new Set(b.weeks || []);
+      const wa = new Set(courseWeeks(a, term)), wb = new Set(courseWeeks(b, term));
       if (![...wa].some((w) => wb.has(w))) continue;
       const [la, ha] = courseRange(a, term), [lb, hb] = courseRange(b, term);
       if (la < hb && lb < ha) {
@@ -2089,10 +2096,18 @@ function importAll(json) {
     throw new Error("不是「无闲日程表」的备份文件");
   }
   if ([...data.courses, ...data.events, ...data.ddls].some((x) => !x || typeof x !== "object" || Array.isArray(x))) throw new Error("备份中有无效记录，未恢复任何数据");
-  if (data.term && data.term.slot_schedule) {
-    validateSlotTimes(data.term.slot_schedule.times);
-    for (const c of data.courses) requireCourseSlots(c, slotTimesFor(data.term));
+  if (data.term && data.term.slot_schedule) validateSlotTimes(data.term.slot_schedule.times);
+  for (const c of data.courses) {
+    if (!c.name || !Number.isInteger(c.id) || !Number.isInteger(c.day_of_week) || c.day_of_week < 1 || c.day_of_week > 7 || !Array.isArray(c.weeks))
+      throw new Error("备份中有无效课程，未恢复任何数据");
+    requireCourseSlots(c, slotTimesFor(data.term));
   }
+  const validDateTime = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/.test(v) && !Number.isNaN(toDate(v).getTime());
+  if (data.term && (!/^\d{4}-\d{2}-\d{2}$/.test(data.term.start_monday || "") || !Number.isInteger(data.term.total_weeks) || data.term.total_weeks < 1 || data.term.total_weeks > 30))
+    throw new Error("备份中的学期配置无效，未恢复任何数据");
+  if (data.events.some((x) => !Number.isInteger(x.id) || !x.title || !validDateTime(x.start_at) || !validDateTime(x.end_at) || toDate(x.end_at) <= toDate(x.start_at))
+      || data.ddls.some((x) => !Number.isInteger(x.id) || !x.title || !validDateTime(x.due_at)))
+    throw new Error("备份中有无效日程或DDL，未恢复任何数据");
   save(K.term, data.term || null);
   save(K.courses, data.courses);
   save(K.events, data.events);
@@ -2129,9 +2144,10 @@ function importTimetable(json) {
     if (!c || !c.name || !(c.day_of_week >= 1 && c.day_of_week <= 7)) continue;
     const s = Number(c.start_slot);
     const e = Number(c.end_slot);
-    const weeks = [...new Set((c.weeks || []).filter((w) => w >= 1 && w <= total))].sort((a, b) => a - b);
+    const inputWeeks = Array.isArray(c.weeks) ? c.weeks : [];
+    const weeks = [...new Set(inputWeeks.filter((w) => Number.isInteger(w) && w >= 1 && w <= total))].sort((a, b) => a - b);
+    if ((inputWeeks.length || c.weeks_explicit) && !weeks.length) continue;
     cleaned.push({
-      id: nextId(),
       name: String(c.name).slice(0, 60),
       teacher: String(c.teacher || "").slice(0, 30),
       location: String(c.location || "").slice(0, 60),
@@ -2139,11 +2155,12 @@ function importTimetable(json) {
       start_slot: Math.min(s, e),
       end_slot: Math.max(s, e),
       weeks: weeks.length ? weeks : allWeeks,
+      weeks_explicit: true,
       remark: "",
     });
   }
   if (!cleaned.length) throw new Error("文件里没有有效课程");
-  save(K.courses, cleaned);
+  save(K.courses, cleaned.map((c) => ({ ...c, id: nextId() })));
   return cleaned.length;
 }
 

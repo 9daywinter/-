@@ -76,12 +76,9 @@ exports.main = async (event) => {
         db, openid: OPENID, loadUserData, SLOT_TIMES,
       });
       if (out !== null) {
-        // 定档全员确认 → 写回各成员个人日程（batch.written 防重复写：
-        // 改口撤销后再全员确认不会重复生成事件）
-        if (out.settled && /\/api\/groups\/[^/]+\/respond$/.test(path)) {
-          try {
-            await writeSettledToCalendars(db, path.split("/")[3], String(body.batch || ""));
-          } catch (e) { /* 写回失败不影响确认结果 */ }
+        // 每次答复都同步：全员同意时幂等写入，撤销定档时移除同批次日程。
+        if (/\/api\/groups\/[^/]+\/respond$/.test(path)) {
+          await writeSettledToCalendars(db, path.split("/")[3], String(body.batch || ""));
         }
         return { ok: true, data: out };
       }
@@ -112,47 +109,46 @@ exports.main = async (event) => {
   return ok ? { ok: true, data: out } : { ok: false, error: out };
 };
 
-// 定档写回：给批次的每个成员日程里加一条 👥 事件（云函数有管理员权限，
-// 可直写他人的 userData 文档；分钟→HH:MM，1440 封顶 23:59）
+// 按稳定批次标识同步日程；撤销只移除本批次生成的事件，不会删除同名手工日程。
 async function writeSettledToCalendars(db, code, batchKey) {
   const g = await db.collection("groups").where({ code }).limit(1).get();
   const gdoc = g.data && g.data[0];
   const b = gdoc && gdoc.settle && gdoc.settle.batches && gdoc.settle.batches[batchKey];
-  if (!b || b.written) return;
-  const hhmm = (min) => {
-    const m = Math.min(min, 1439);
-    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
+  if (!b) return;
+  const asTime = (min) => {
+    const [y,m,d] = b.day.split("-").map(Number);
+    const day = new Date(y,m-1,d);
+    if (min === 1440) { day.setDate(day.getDate()+1); min = 0; }
+    const p = (n)=>String(n).padStart(2,"0");
+    return `${day.getFullYear()}-${p(day.getMonth()+1)}-${p(day.getDate())} ${p(Math.floor(min/60))}:${p(min%60)}:00`;
   };
-  const startAt = `${b.day} ${hhmm(b.start_min)}`;
-  const endAt = `${b.day} ${hhmm(b.end_min)}`;
+  const startAt = asTime(b.start_min), endAt = asTime(b.end_min);
   const col = db.collection(COL);
   for (const openid of b.members || []) {
     const f = await col.where({ _openid: openid }).limit(1).get();
     const ud = f.data && f.data[0];
-    if (!ud) continue; // 没用过 App 的成员跳过
-    const store = { ...(ud.store || {}) };
-    const events = store.db_events || [];
-    const seq = (store.db_seq || 0) + 1;
-    events.push({
-      id: seq,
-      title: b.title,
-      note: "拼时间定档",
-      location: "",
-      icon: "👥",
-      color_idx: 0,
-      time_status: "exact",
-      type: "group",
-      source: "group",
-      status: "ok",
-      start_at: startAt,
-      end_at: endAt,
-      series_id: null,
-    });
-    store.db_events = events;
-    store.db_seq = seq;
-    await col.doc(ud._id).update({ data: { store, updated_at: Date.now() } });
+    const store = { ...(ud && ud.store || {}) };
+    const events = (store.db_events || []).slice();
+    const linked = events.filter((e)=>e.group_batch === batchKey);
+    // 老版本无批次ID；仅当一个未标记旧事件精确吻合且同组无其他完全相同批次时迁移。
+    const identicalBatch = Object.entries(gdoc.settle.batches).some(([key,x]) => key !== batchKey && x.title===b.title && x.day===b.day && x.start_min===b.start_min && x.end_min===b.end_min);
+    const legacyEnd = b.end_min === 1440 ? b.day + " 23:59:00" : endAt;
+    const legacy = b.written && !identicalBatch && !linked.length ? events.filter((e)=>!e.group_batch && e.type==="group" && e.source==="group" && e.note==="拼时间定档" && e.title===b.title && e.start_at===startAt && e.end_at===legacyEnd) : [];
+    const old = linked[0] || (legacy.length===1 ? legacy[0] : null);
+    if (!b.settled) {
+      if (!old) continue;
+      store.db_events = events.filter((e)=>e.group_batch !== batchKey && e.id !== old.id);
+    } else {
+      const seq = old ? old.id : (store.db_seq || 0) + 1;
+      const event = { id:seq,title:b.title,note:"拼时间定档",location:"",icon:"👥",color_idx:0,time_status:"exact",type:"group",source:"group",status:"ok",
+        start_at:startAt,end_at:endAt,series_id:null,group_batch:batchKey };
+      store.db_events = events.filter((e)=>e.group_batch!==batchKey && (!old || e.id!==old.id)).concat(event);
+      if (!old) store.db_seq = seq;
+    }
+    if (ud) await col.doc(ud._id).update({data:{store,updated_at:Date.now()}});
+    else if (b.settled) await col.add({data:{_openid:openid,store,updated_at:Date.now()}});
   }
-  // 批次标记已写（整 settle 字段写回，不依赖 SDK 的点路径更新语义）
-  gdoc.settle.batches[batchKey].written = true;
+  // 成功才更新标记；失败由调用方报告并可重试，已有批次事件不会重复产生。
+  gdoc.settle.batches[batchKey].written = !!b.settled;
   await db.collection("groups").doc(gdoc._id).update({ data: { settle: gdoc.settle } });
 }

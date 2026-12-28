@@ -49,6 +49,16 @@ const conflict=(day,s,e)=>route("POST","/api/events/conflict",{start_at:day+" "+
  await route("PUT","/api/terms",{...base,name:"改学期名"});
  assert.equal((await route("GET","/api/terms")).slot_schedule.times.length,16);
  console.log("PASS: custom 16 slots, snapshot and backup integrity");
+ const only=await route("POST","/api/courses",{...course,name:"仅一周",weeks:[1],weeks_explicit:true});
+ await route("PUT","/api/courses/"+only.id,{weeks:[],weeks_explicit:true,remark:"第1周停课"});
+ assert.ok(!(await conflict("2027-01-04","07:31","07:40")).courses.some(c=>c.name==="仅一周"));
+ assert.ok(!(await conflict("2027-01-11","07:31","07:40")).courses.some(c=>c.name==="仅一周"));
+ const all=await route("POST","/api/courses",{...course,name:"旧每周",weeks:[]});
+ assert.ok((await conflict("2027-01-11","07:31","07:40")).courses.some(c=>c.name==="旧每周"));
+ const immutable=structuredClone(store);
+ await assert.rejects(route("POST","/api/timetable/import",{json:{app:"pintime",kind:"timetable",courses:[{...course,weeks:[30]}]}}));
+ assert.deepEqual(store,immutable);
+ console.log("PASS: explicit final-week cancellation stays inactive, legacy all-weeks works, out-of-range import preserves data");
  const g={members:[{openid:"a"},{openid:"b"}],privacy:{}};
  const ctx={db:{collection:()=>({where:()=>({limit:()=>({get:async()=>({data:[g]})})})})},
   openid:"a",loadUserData:async(id)=>({term:{...base,slot_schedule:{times:id==="a"?[["08:00","08:45"],["08:50","09:35"]]:[["09:00","09:50"],["10:00","10:50"]]}},courses:[course],events:[]}),SLOT_TIMES:core.SLOT_TIMES};

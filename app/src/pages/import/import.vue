@@ -413,6 +413,7 @@ export default {
           day_of_week: r.day_of_week,
           start_slot: r.start_slot,
           end_slot: r.end_slot,
+          weeks_explicit: !!r.weeksText.trim(),
           weeks: r.weeksText.trim()
             ? parseWeeks(r.weeksText, total)
             : [],

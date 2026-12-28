@@ -17,7 +17,7 @@
 //
 // 时间约定与 db-core.js 相同：产出统一 "YYYY-MM-DD HH:mm:ss"；比较必须先转 Date——
 // 存量数据里 due_at 有带秒和不带秒两种（ddl 表单存 "YYYY-MM-DD HH:MM"），字符串比较不可靠。
-import { slotTimesFor, validCourseSlots } from "./slots";
+import { slotTimesFor, validCourseSlots, courseWeeks } from "./slots";
 
 const K = {
   term: "db_term",
@@ -124,7 +124,7 @@ function dayBusy(term, courses, events, day) {
     if (week >= 1) {
       const dow = dayStart(day).getDay() || 7; // 1=周一…7=周日
       for (const c of courses) {
-        if (c.day_of_week !== dow || !(c.weeks || []).includes(week)) continue;
+        if (c.day_of_week !== dow || !courseWeeks(c, term).includes(week)) continue;
         if (!validCourseSlots(c, SLOT_TIMES)) continue;
         ivs.push([
           hms(SLOT_TIMES[c.start_slot - 1][0]),

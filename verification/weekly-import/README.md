@@ -3,6 +3,7 @@
 - 安装 Node 22+ 与 unzip (Linux/WSL)，在仓库根目录运行：
   - `node --experimental-vm-modules verification/weekly-import/regression.cjs`
   - `node verification/weekly-import/school-schedule.cjs`
+  - `node verification/weekly-import/cloud-groups.cjs`
 - 第二个脚本使用已同步的生成云函数（真实业务路由和模拟 DB）。
 - 微信开发工具预览：在 app 目录运行 npm ci 及 npm run build:mp-weixin，
   导入 app/dist/build/mp-weixin。选择学校后，上下节次应随所选方案变化；
