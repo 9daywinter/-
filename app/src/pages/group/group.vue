@@ -43,7 +43,7 @@
         </view>
         <view class="priv-row">
           <text class="priv-text">🔓 向组员开放我的日程细节（默认只显示忙/闲）</text>
-          <switch :checked="group.my_share_detail" color="#4F46E5" @change="togglePrivacy" />
+          <switch :checked="group.my_share_detail" color="#225B57" @change="togglePrivacy" />
         </view>
       </view>
 
@@ -462,7 +462,7 @@ export default {
 <style scoped>
 .page {
   min-height: 100vh;
-  background: #f5f6fa;
+  background: #f6f5f1;
   padding: 24rpx;
   padding-bottom: calc(60rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
@@ -481,18 +481,18 @@ export default {
 }
 .card-sub {
   font-size: 22rpx;
-  color: #9ca3af;
+  color: #76877f;
   font-weight: 400;
   margin-left: 12rpx;
 }
 .empty-tip {
   font-size: 24rpx;
-  color: #9ca3af;
+  color: #76877f;
   padding: 24rpx 0;
   text-align: center;
 }
 .inp {
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 12rpx;
   padding: 20rpx 24rpx;
   font-size: 28rpx;
@@ -500,15 +500,15 @@ export default {
 }
 .btn {
   text-align: center;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #e7eeea;
+  color: #225b57;
   font-size: 28rpx;
   font-weight: 600;
   border-radius: 999rpx;
   padding: 22rpx 0;
 }
 .btn.primary {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
 }
 .grp-row {
@@ -539,7 +539,7 @@ export default {
 }
 .grp-sub {
   font-size: 22rpx;
-  color: #9ca3af;
+  color: #76877f;
   margin-top: 6rpx;
 }
 .grp-go {
@@ -565,7 +565,7 @@ export default {
 }
 .mem-chip {
   font-size: 22rpx;
-  color: #4b5563;
+  color: #53645f;
   background: #f3f4f6;
   border-radius: 999rpx;
   padding: 8rpx 20rpx;
@@ -581,7 +581,7 @@ export default {
 .priv-text {
   flex: 1;
   font-size: 24rpx;
-  color: #6b7280;
+  color: #53645f;
   margin-right: 16rpx;
 }
 .slot-row {
@@ -597,8 +597,8 @@ export default {
   width: 44rpx;
   height: 44rpx;
   border-radius: 50%;
-  background: #e5e7eb;
-  color: #6b7280;
+  background: #dce5dd;
+  color: #53645f;
   font-size: 26rpx;
   font-weight: 700;
   display: flex;
@@ -611,8 +611,8 @@ export default {
   color: #b45309;
 }
 .slot-badge.top2 {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: #dce8e3;
+  color: #225b57;
 }
 .slot-badge.top3 {
   background: #fce7f3;
@@ -620,8 +620,8 @@ export default {
 }
 .settle-btn {
   font-size: 24rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225b57;
+  background: #e7eeea;
   border-radius: 999rpx;
   padding: 10rpx 28rpx;
 }
@@ -634,14 +634,14 @@ export default {
 }
 .pick-chip {
   font-size: 26rpx;
-  color: #374151;
-  background: #f5f6fa;
+  color: #30403a;
+  background: #f6f5f1;
   border-radius: 12rpx;
   padding: 16rpx 24rpx;
 }
 .pick-to {
   font-size: 24rpx;
-  color: #9ca3af;
+  color: #76877f;
 }
 .check-list {
   margin-top: 20rpx;
@@ -691,7 +691,7 @@ export default {
 .check-detail {
   width: 100%;
   font-size: 22rpx;
-  color: #9ca3af;
+  color: #76877f;
   margin-top: 6rpx;
   margin-left: 30rpx;
 }
@@ -723,7 +723,7 @@ export default {
 }
 .hint {
   font-size: 22rpx;
-  color: #9ca3af;
+  color: #76877f;
   text-align: center;
   margin-top: 16rpx;
 }
@@ -739,13 +739,13 @@ export default {
 }
 .wk-seg text {
   font-size: 22rpx;
-  color: #6b7280;
+  color: #53645f;
   padding: 6rpx 22rpx;
   border-radius: 999rpx;
   font-weight: 400;
 }
 .wk-seg text.on {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
 }
 .mx {
@@ -767,7 +767,7 @@ export default {
   width: 64rpx;
   flex: none;
   font-size: 18rpx;
-  color: #9ca3af;
+  color: #76877f;
   text-align: right;
   padding-right: 8rpx;
   line-height: 34rpx;
@@ -776,13 +776,13 @@ export default {
 .mx-day {
   flex: 1;
   font-size: 20rpx;
-  color: #6b7280;
+  color: #53645f;
   text-align: center;
   padding: 10rpx 0;
   border-left: 1rpx solid #f3f4f6;
 }
 .mx-day.today {
-  color: #4f46e5;
+  color: #225b57;
   font-weight: 700;
 }
 .mx-cell {
@@ -814,7 +814,7 @@ export default {
 }
 .mx-legend {
   font-size: 20rpx;
-  color: #9ca3af;
+  color: #76877f;
   margin-top: 14rpx;
 }
 .mx-detail-head {

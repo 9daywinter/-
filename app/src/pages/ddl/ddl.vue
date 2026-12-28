@@ -939,23 +939,23 @@ export default {
   border: 2rpx solid transparent;
 }
 .stat.on {
-  border-color: #4f46e5;
+  border-color: #225b57;
 }
 .num {
   font-size: 44rpx;
   font-weight: 700;
-  color: #1f2333;
+  color: #1f2926;
 }
 .num.red { color: #dc2626; }
 .num.yellow { color: #d97706; }
 .num.green { color: #059669; }
 .lbl {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 .add-btn {
   flex: 1;
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   border-radius: 16rpx;
   display: flex;
@@ -971,7 +971,7 @@ export default {
   padding: 24rpx;
   margin-bottom: 20rpx;
   font-size: 26rpx;
-  color: #374151;
+  color: #30403a;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -985,8 +985,8 @@ export default {
   align-items: center;
   gap: 16rpx;
 }
-.empty-title { font-size: 30rpx; color: #6b7280; }
-.empty-sub { font-size: 24rpx; color: #b0b5c1; }
+.empty-title { font-size: 30rpx; color: #53645f; }
+.empty-sub { font-size: 24rpx; color: #687c72; }
 
 /* DDL 卡片 */
 .card {
@@ -994,13 +994,13 @@ export default {
   border-radius: 16rpx;
   padding: 24rpx;
   margin-bottom: 20rpx;
-  border-left: 8rpx solid #e5e7eb;
+  border-left: 8rpx solid #dce5dd;
 }
 .muted-tag {
   display: inline-block;
   margin-top: 8rpx;
   font-size: 21rpx;
-  color: #6b7280;
+  color: #53645f;
   background: #f3f4f6;
   border-radius: 999rpx;
   padding: 6rpx 16rpx;
@@ -1008,7 +1008,7 @@ export default {
 .ddl-card.red { border-left-color: #dc2626; }
 .ddl-card.yellow { border-left-color: #d97706; }
 .ddl-card.green { border-left-color: #059669; }
-.ddl-card.overdue { border-left-color: #6b7280; opacity: 0.7; }
+.ddl-card.overdue { border-left-color: #53645f; opacity: 0.7; }
 .ddl-card.done { border-left-color: #10b981; opacity: 0.6; }
 
 .ddl-top { display: flex; align-items: flex-start; gap: 16rpx; }
@@ -1022,7 +1022,7 @@ export default {
 .badge.red { color: #fff; background: #dc2626; }
 .badge.yellow { color: #fff; background: #d97706; }
 .badge.green { color: #fff; background: #059669; }
-.badge.overdue { color: #fff; background: #6b7280; }
+.badge.overdue { color: #fff; background: #53645f; }
 .badge.done { color: #fff; background: #10b981; }
 
 /* 已完成折叠区 */
@@ -1032,7 +1032,7 @@ export default {
   justify-content: space-between;
   padding: 20rpx 8rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: #53645f;
 }
 .done-head .arrow { color: #c7cbd6; }
 
@@ -1044,7 +1044,7 @@ export default {
   gap: 6rpx;
 }
 .title { font-size: 30rpx; font-weight: 600; }
-.sub { font-size: 22rpx; color: #8a91a3; overflow-wrap: break-word; }
+.sub { font-size: 22rpx; color: #5e7068; overflow-wrap: break-word; }
 .remain { font-size: 24rpx; font-weight: 600; }
 .remain.red, .remain.overdue { color: #dc2626; }
 .remain.yellow { color: #d97706; }
@@ -1053,8 +1053,8 @@ export default {
 .ddl-ops { flex-shrink: 0; display: flex; gap: 10rpx; align-items: center; }
 .op {
   font-size: 22rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225b57;
+  background: #e7eeea;
   padding: 8rpx 16rpx;
   border-radius: 999rpx;
 }
@@ -1067,27 +1067,27 @@ export default {
   border-radius: 12rpx;
   padding: 20rpx;
 }
-.sug-title { font-size: 24rpx; color: #4338ca; margin-bottom: 16rpx; }
+.sug-title { font-size: 24rpx; color: #225b57; margin-bottom: 16rpx; }
 .slot-chips { display: flex; gap: 12rpx; flex-wrap: wrap; margin-bottom: 16rpx; }
 .slot-chip {
   font-size: 22rpx;
-  color: #4b5563;
+  color: #53645f;
   background: #fff;
-  border: 2rpx solid #e5e7eb;
+  border: 2rpx solid #dce5dd;
   border-radius: 999rpx;
   padding: 8rpx 20rpx;
 }
 .slot-chip.on {
   color: #fff;
-  background: #4f46e5;
-  border-color: #4f46e5;
+  background: #225b57;
+  border-color: #225b57;
   font-weight: 600;
 }
 .sug-btns { display: flex; gap: 12rpx; }
 .sug-accept {
   flex: 2;
   margin: 0;
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-size: 24rpx;
   border-radius: 10rpx;
@@ -1098,8 +1098,8 @@ export default {
 .sug-plain {
   flex: 1;
   margin: 0;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #e7eeea;
+  color: #225b57;
   font-size: 24rpx;
   border-radius: 10rpx;
   height: 68rpx;
@@ -1134,16 +1134,16 @@ export default {
   align-items: center;
   gap: 16rpx;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
-.label { width: 120rpx; color: #6b7280; font-size: 28rpx; flex-shrink: 0; }
+.label { width: 120rpx; color: #53645f; font-size: 28rpx; flex-shrink: 0; }
 .form-row input { flex: 1; font-size: 28rpx; min-width: 0; }
-.picker-val { background: #f5f6fa; border-radius: 10rpx; padding: 14rpx 20rpx; font-size: 26rpx; }
+.picker-val { background: #f6f5f1; border-radius: 10rpx; padding: 14rpx 20rpx; font-size: 26rpx; }
 .sheet-btns { display: flex; gap: 16rpx; margin-top: 32rpx; }
 .btn-plain {
   flex: 1;
-  background: #f5f6fa;
-  color: #6b7280;
+  background: #f6f5f1;
+  color: #53645f;
   font-size: 28rpx;
   border-radius: 12rpx;
   height: 84rpx;
@@ -1152,7 +1152,7 @@ export default {
 }
 .btn-primary {
   flex: 2;
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-size: 28rpx;
   border-radius: 12rpx;
@@ -1168,27 +1168,27 @@ export default {
   flex: 1;
   text-align: center;
   font-size: 26rpx;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645f;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 14rpx 0;
 }
-.w-chip.on { color: #fff; background: #4f46e5; font-weight: 600; }
+.w-chip.on { color: #fff; background: #225b57; font-weight: 600; }
 .w-chips.mini { flex: none; gap: 8rpx; }
 .w-mini {
   font-size: 22rpx;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645f;
+  background: #f6f5f1;
   padding: 6rpx 20rpx;
   border-radius: 999rpx;
 }
-.w-mini.on { color: #fff; background: #4f46e5; }
+.w-mini.on { color: #fff; background: #225b57; }
 
 /* 粘贴抽取 */
 .ta {
   width: 100%;
   height: 240rpx;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 12rpx;
   padding: 20rpx;
   font-size: 26rpx;
@@ -1201,11 +1201,11 @@ export default {
   align-items: center;
   margin: 32rpx 0 16rpx;
   font-size: 26rpx;
-  color: #4b5563;
+  color: #53645f;
 }
-.toggle-all { color: #4f46e5; }
+.toggle-all { color: #225b57; }
 .row-card {
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 12rpx;
   padding: 20rpx;
   margin-bottom: 16rpx;
@@ -1222,9 +1222,9 @@ export default {
   display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 24rpx; flex-shrink: 0;
 }
-.ck.on { background: #4f46e5; border-color: #4f46e5; }
+.ck.on { background: #225b57; border-color: #225b57; }
 .name-input { flex: 1; font-size: 28rpx; font-weight: 600; min-width: 0; }
-.del { color: #b0b5c1; padding: 4rpx 8rpx; }
+.del { color: #687c72; padding: 4rpx 8rpx; }
 .row-mid { display: flex; align-items: center; justify-content: space-between; }
 .due-tag { font-size: 24rpx; color: #d97706; }
 /* 抽取结果的时间可改：日期+时间两个 picker 并排 */
@@ -1236,8 +1236,8 @@ export default {
 .hint-btn {
   width: 56rpx;
   border-radius: 16rpx;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #e7eeea;
+  color: #225b57;
   font-size: 30rpx;
   font-weight: 700;
   display: flex;
@@ -1247,7 +1247,7 @@ export default {
 
 /* 批奏折入口 */
 .review-entry {
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  background: #225b57;
   color: #fff;
   border-radius: 16rpx;
   padding: 24rpx;
@@ -1278,7 +1278,7 @@ export default {
 
 /* 重要度 */
 .weight { font-size: 20rpx; font-weight: 600; vertical-align: 4rpx; }
-.weight.w1 { color: #8a91a3; }
+.weight.w1 { color: #5e7068; }
 .weight.w2 { color: #d97706; }
 .weight.w3 { color: #dc2626; }
 .exam-tip {
@@ -1314,14 +1314,14 @@ export default {
 }
 .help-row {
   font-size: 26rpx;
-  color: #374151;
+  color: #30403a;
   display: flex;
   align-items: center;
   gap: 14rpx;
   padding: 10rpx 0;
   line-height: 1.5;
 }
-.help-divider { height: 1rpx; background: #f1f2f6; margin: 16rpx 0; }
+.help-divider { height: 1rpx; background: #e8ebe5; margin: 16rpx 0; }
 .dot { width: 18rpx; height: 18rpx; border-radius: 50%; flex-shrink: 0; }
 .dot.red { background: #dc2626; }
 .dot.yellow { background: #d97706; }
@@ -1407,7 +1407,7 @@ export default {
 .rs-card.red::before { background: linear-gradient(90deg, #dc2626, #ef4444); }
 .rs-card.yellow::before { background: linear-gradient(90deg, #d97706, #f59e0b); }
 .rs-card.green::before { background: linear-gradient(90deg, #059669, #10b981); }
-.rs-card.overdue::before { background: #6b7280; }
+.rs-card.overdue::before { background: #53645f; }
 .rs-card.accept { box-shadow: 0 24rpx 80rpx rgba(16, 185, 129, 0.55); }
 .rs-card.ignore { box-shadow: 0 24rpx 80rpx rgba(220, 38, 38, 0.55); }
 .rs-card.custom { box-shadow: 0 24rpx 80rpx rgba(124, 58, 237, 0.55); }
@@ -1421,18 +1421,18 @@ export default {
   padding: 6rpx 18rpx;
   font-weight: 700;
 }
-.rs-title { font-size: 38rpx; font-weight: 800; margin: 22rpx 0 12rpx; color: #1f2333; line-height: 1.4; }
-.rs-sub { font-size: 26rpx; color: #8a91a3; margin-top: 8rpx; }
-.rs-due { color: #4b5563; }
+.rs-title { font-size: 38rpx; font-weight: 800; margin: 22rpx 0 12rpx; color: #1f2926; line-height: 1.4; }
+.rs-sub { font-size: 26rpx; color: #5e7068; margin-top: 8rpx; }
+.rs-due { color: #53645f; }
 .rs-remain { font-size: 30rpx; font-weight: 700; margin-top: 12rpx; }
 .rs-remain.red, .rs-remain.overdue { color: #dc2626; }
 .rs-remain.yellow { color: #d97706; }
 .rs-remain.green { color: #059669; }
 .rs-divider { height: 1rpx; background: #f0e9d8; margin: 30rpx 0 24rpx; }
-.rs-slot-label { font-size: 25rpx; color: #6b7280; margin-bottom: 16rpx; }
+.rs-slot-label { font-size: 25rpx; color: #53645f; margin-bottom: 16rpx; }
 .rs-chips { margin-bottom: 18rpx; }
 .rs-chips .slot-chip { font-size: 25rpx; padding: 12rpx 24rpx; }
-.rs-reason { font-size: 25rpx; color: #4338ca; line-height: 1.6; }
+.rs-reason { font-size: 25rpx; color: #225b57; line-height: 1.6; }
 .rs-empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; }
 .rs-empty-icon { font-size: 100rpx; }
 .rs-empty-title { color: #fde68a; font-size: 40rpx; font-weight: 800; }
@@ -1479,9 +1479,9 @@ export default {
   justify-content: space-between;
   margin-bottom: 16rpx;
 }
-.pw-nav { font-size: 26rpx; color: #4f46e5; font-weight: 600; padding: 8rpx 16rpx; }
+.pw-nav { font-size: 26rpx; color: #225b57; font-weight: 600; padding: 8rpx 16rpx; }
 .pw-nav.off { color: #c7cbd6; }
-.pw-label { font-size: 27rpx; font-weight: 700; color: #1f2333; }
+.pw-label { font-size: 27rpx; font-weight: 700; color: #1f2926; }
 .picker-grid-wrap { flex: 1; height: 560rpx; }
 .picker-grid {
   display: grid;
@@ -1493,21 +1493,21 @@ export default {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 8rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 8rpx 0;
   font-size: 22rpx;
-  color: #4b5563;
+  color: #53645f;
 }
-.pg-head.today { background: #eef2ff; color: #4f46e5; font-weight: 700; }
+.pg-head.today { background: #e7eeea; color: #225b57; font-weight: 700; }
 .pg-head.past { opacity: 0.4; }
-.pg-date { font-size: 20rpx; color: #8a91a3; }
+.pg-date { font-size: 20rpx; color: #5e7068; }
 .pg-hour {
   font-size: 18rpx;
-  color: #b0b5c1;
+  color: #687c72;
   text-align: right;
   padding-right: 6rpx;
   height: 34rpx;
@@ -1519,15 +1519,15 @@ export default {
 .pg-cell {
   height: 34rpx;
   border-radius: 6rpx;
-  background: #f1f2f6; /* 忙/无空 */
+  background: #e8ebe5; /* 忙/无空 */
 }
 .pg-cell.free { background: #d1fae5; } /* 有空：浅绿 */
 .pg-cell.free:active { background: #a7f3d0; }
-.pg-cell.sel { background: #7c3aed; } /* 已选：紫 */
-.pg-cell.past { background: #e5e7eb; }
+.pg-cell.sel { background: #225b57; } /* 已选：紫 */
+.pg-cell.past { background: #dce5dd; }
 .picker-sum {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #53645f;
   padding: 16rpx 4rpx 0;
 }
 
@@ -1587,7 +1587,7 @@ export default {
   animation: fall 1.4s ease-in forwards;
 }
 .confetti.c0 { left: -180rpx; background: #f59e0b; animation-delay: 0s; }
-.confetti.c1 { left: -120rpx; background: #4f46e5; animation-delay: 0.1s; }
+.confetti.c1 { left: -120rpx; background: #225b57; animation-delay: 0.1s; }
 .confetti.c2 { left: -60rpx; background: #ec4899; animation-delay: 0.05s; }
 .confetti.c3 { left: 0rpx; background: #10b981; animation-delay: 0.15s; }
 .confetti.c4 { left: 60rpx; background: #3b82f6; animation-delay: 0.08s; }

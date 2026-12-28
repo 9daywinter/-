@@ -24,13 +24,15 @@
 
     <view class="card schedule-card">
       <view class="card-title">学校上课时间</view>
-      <view class="row">
+      <text class="section-note">从官方预设选取，或根据实际课表自定义</text>
+      <view class="row school-picker-row">
         <picker :range="choiceLabels" :value="choiceIndex" @change="chooseSchedule">
           <view class="val">{{ scheduleLabel }} ▾</view>
         </picker>
       </view>
-      <view class="tip">{{ sourceTitle }}<text v-if="sourceUrl" class="copy" @click="copySource">复制官方来源</text></view>
-      <view class="tip">切换作息会重新计算本学期课程的钟点时间，不修改课程节次、名称或周次。请核对校区、学期与官方课表。</view>
+      <view class="source-line">{{ sourceTitle }}<text v-if="sourceUrl" class="copy" @click="copySource">复制官方来源</text></view>
+      <view class="notice-line">切换作息会重新计算本学期课程的钟点时间，不修改课程节次、名称或周次。请核对校区、学期与官方课表。</view>
+      <view class="period-head"><text>节次</text><text>{{ times.length }} 节 · 起止时间</text></view>
       <view v-for="(pair,i) in times" :key="i" class="row period-row">
         <text class="label">第 {{ i+1 }} 节</text>
         <template v-if="isCustom">
@@ -38,7 +40,7 @@
           <text class="sep">至</text>
           <picker mode="time" :value="pair[1]" @change="setTime(i,1,$event)"><view class="val">{{ pair[1] }}</view></picker>
         </template>
-        <text v-else>{{ pair[0] }} – {{ pair[1] }}</text>
+        <text v-else class="time-range">{{ pair[0] }} — {{ pair[1] }}</text>
       </view>
       <view v-if="isCustom" class="row">
         <button class="mini" :disabled="times.length >= maxSlots" @click="addPeriod">＋ 添加一节</button>
@@ -165,11 +167,11 @@ export default {
   display: flex;
   align-items: center;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .label {
   width: 180rpx;
-  color: #6b7280;
+  color: #53645f;
   font-size: 28rpx;
   flex-shrink: 0;
 }
@@ -180,19 +182,19 @@ export default {
 }
 .val {
   flex: 1;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   font-size: 26rpx;
 }
 /* 日期 picker 原生输入框遮盖修复：文字自绘 + 透明点击层（同 add 页） */
 .pick-wrap { position: relative; display: flex; align-items: center; justify-content: space-between; }
-.pick-wrap .caret { color: #9ca3af; margin-left: 8rpx; }
+.pick-wrap .caret { color: #76877f; margin-left: 8rpx; }
 .cover { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; }
 .tip {
   padding: 20rpx 0;
   font-size: 22rpx;
-  color: #b0b5c1;
+  color: #687c72;
 }
 .card-title {
   padding-top: 24rpx;
@@ -202,14 +204,14 @@ export default {
 .code {
   flex: 1;
   font-size: 28rpx;
-  color: #4f46e5;
+  color: #225b57;
   word-break: break-all;
 }
 .copy {
-  color: #4f46e5;
+  color: #225b57;
   font-size: 24rpx;
   padding: 6rpx 16rpx;
-  background: #eef2ff;
+  background: #e7eeea;
   border-radius: 999rpx;
   flex-shrink: 0;
 }
@@ -221,7 +223,7 @@ export default {
   line-height: 60rpx;
   font-size: 24rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225b57;
   border-radius: 10rpx;
 }
 .mini::after {
@@ -229,7 +231,7 @@ export default {
 }
 .save {
   margin-top: 60rpx;
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 14rpx;
@@ -243,4 +245,21 @@ export default {
 .save::after {
   border: none;
 }
+
+.page { padding:24rpx 24rpx 150rpx; }
+.card { border:1rpx solid #dce5dd; border-radius:20rpx; padding:8rpx 24rpx; }
+.schedule-card { margin-top:22rpx; }
+.card-title { font-size:33rpx; font-weight:700; color:#1f2926; padding-top:22rpx; }
+.section-note { display:block; color:#53645f; font-size:23rpx; margin-top:5rpx; }
+.school-picker-row { padding:20rpx 0 12rpx; }
+.school-picker-row picker { flex:1; min-width:0; }
+.school-picker-row .val { background:#e7eeea; color:#225b57; border:1rpx solid #c5d8ce; padding:20rpx 18rpx; font-size:27rpx; font-weight:600; white-space:normal; overflow-wrap:break-word; }
+.source-line { display:flex; align-items:center; flex-wrap:wrap; gap:8rpx; font-size:22rpx; color:#53645f; padding:8rpx 0; }
+.copy { border-radius:10rpx; padding:8rpx 10rpx; color:#225b57; background:#e7eeea; }
+.notice-line { margin:10rpx 0 16rpx; border-left:4rpx solid #9b5e31; padding:12rpx 16rpx; background:#f4eee5; color:#6e5038; font-size:22rpx; line-height:1.55; border-radius:7rpx; }
+.period-head { display:flex; justify-content:space-between; font-size:22rpx; color:#53645f; padding:10rpx 0; border-bottom:1rpx solid #dce5dd; }
+.period-row { justify-content:space-between; min-height:70rpx; box-sizing:border-box; padding:14rpx 0; }
+.period-row .label { color:#53645f; }
+.time-range { font-size:28rpx; font-weight:600; color:#1f2926; font-variant-numeric:tabular-nums; }
+.save { position:fixed; bottom:calc(20rpx + env(safe-area-inset-bottom)); left:24rpx; right:24rpx; width:auto; max-width:950px; margin:auto; z-index:4; box-shadow:0 8rpx 24rpx rgba(31,41,38,.12); }
 </style>

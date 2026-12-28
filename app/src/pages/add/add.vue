@@ -546,7 +546,7 @@ export default {
   gap: 12rpx;
 }
 .btn-primary {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 14rpx;
@@ -572,7 +572,7 @@ export default {
 }
 .label {
   width: 76rpx;
-  color: #6b7280;
+  color: #53645f;
   font-size: 26rpx;
   flex-shrink: 0;
 }
@@ -583,7 +583,7 @@ export default {
 }
 .val {
   flex: 1;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 12rpx 16rpx;
   font-size: 26rpx;
@@ -598,7 +598,7 @@ export default {
   justify-content: space-between;
 }
 .pick-val .caret {
-  color: #9ca3af;
+  color: #76877f;
   margin-left: 8rpx;
 }
 .cover {
@@ -618,14 +618,14 @@ export default {
 }
 .chip {
   font-size: 24rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225b57;
+  background: #e7eeea;
   border-radius: 999rpx;
   padding: 8rpx 22rpx;
 }
 .chip.on {
   color: #fff;
-  background: #4f46e5;
+  background: #225b57;
   font-weight: 600;
 }
 .rep-chips { display: flex; gap: 14rpx; flex: 1; }
@@ -647,14 +647,14 @@ export default {
 }
 .rep-note {
   font-size: 22rpx;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645f;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   line-height: 1.5;
 }
 .rep-cross { color: #b45309; font-weight: 600; }
-.series-tag { font-size: 20rpx; color: #4f46e5; font-weight: 600; }
+.series-tag { font-size: 20rpx; color: #225b57; font-weight: 600; }
 .icon-chips {
   flex-wrap: wrap;
 }
@@ -667,7 +667,7 @@ export default {
   align-items: center;
   justify-content: center;
   border-radius: 12rpx;
-  background: #f5f6fa;
+  background: #f6f5f1;
 }
 .icon-chips .icon-pick.ts-pick {
   width: auto;        /* 文字标签不适用 emoji 方块的固定宽 */
@@ -677,8 +677,8 @@ export default {
   white-space: nowrap;
 }
 .icon-chips .icon-pick.on {
-  background: #eef2ff;
-  box-shadow: 0 0 0 3rpx #4f46e5 inset;
+  background: #e7eeea;
+  box-shadow: 0 0 0 3rpx #225b57 inset;
 }
 .color-chips {
   flex-wrap: wrap;
@@ -708,8 +708,8 @@ export default {
 }
 .btn-plain {
   flex: 1;
-  background: #f1f2f6;
-  color: #4b5563;
+  background: #e8ebe5;
+  color: #53645f;
   font-size: 31rpx;
   border-radius: 14rpx;
   height: 84rpx;
@@ -730,13 +730,13 @@ export default {
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .ev-row:last-child {
   border-bottom: none;
 }
 .ev-row.editing {
-  background: #eef2ff;
+  background: #e7eeea;
   border-radius: 10rpx;
   padding-left: 12rpx;
   padding-right: 12rpx;
@@ -754,10 +754,10 @@ export default {
 }
 .ev-time {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 .ev-del {
-  color: #b0b5c1;
+  color: #687c72;
   font-size: 24rpx;
   flex-shrink: 0;
   margin-left: 12rpx;

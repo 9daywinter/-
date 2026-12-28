@@ -29,7 +29,7 @@
 
     <!-- 学期与课表管理 -->
     <view class="card">
-      <view class="card-title">📋 课表管理</view>
+      <view class="card-title">课表管理</view>
       <view class="row" @click="goAddCourse">
         <text class="label">添加课程</text>
         <text class="val">手动加一门课，保存后跳回课表</text>
@@ -47,7 +47,7 @@
       </view>
       <view class="row" @click="go('/pages/import/import')">
         <text class="label">导入课表</text>
-        <text class="val">粘贴 PC 脚本 JSON → 勾选预览 → 批量入库</text>
+        <text class="val">选择 Word、Excel 或 JSON → 预览校对</text>
         <text class="arrow">›</text>
       </view>
       <view class="row" @click="resetCourses">
@@ -64,7 +64,7 @@
 
     <!-- 我的日程：点一条去「添加日程」页修改 -->
     <view class="card">
-      <view class="card-title">🗓️ 我的日程（{{ stats.events }}）</view>
+      <view class="card-title">我的日程（{{ stats.events }}）</view>
       <view v-if="!events.length" class="empty-tip">还没有日程，去课表页「➕ 添加日程」</view>
       <view v-for="e in events" :key="e.id" class="ev-row" @click="goEditEvent(e.id)">
         <text class="ev-icon">{{ e.icon || defaultIcon }}</text>
@@ -415,13 +415,13 @@ export default {
 .card-sub {
   font-size: 20rpx;
   font-weight: 400;
-  color: #9ca3af;
+  color: #76877f;
   margin-left: 12rpx;
 }
 .btn {
   text-align: center;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #e7eeea;
+  color: #225b57;
   font-size: 28rpx;
   font-weight: 600;
   border-radius: 999rpx;
@@ -429,7 +429,7 @@ export default {
   margin-top: 20rpx;
 }
 .btn.primary {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
 }
 .btn.danger {
@@ -448,7 +448,7 @@ export default {
   width: 108rpx;
   height: 108rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: #225b57;
   color: #fff;
   font-size: 48rpx;
   font-weight: 600;
@@ -479,7 +479,7 @@ export default {
 }
 .since {
   font-size: 22rpx;
-  color: #b0b5c1;
+  color: #687c72;
   margin-top: 6rpx;
 }
 .nick-editor {
@@ -491,7 +491,7 @@ export default {
 .nick-editor input {
   flex: 1;
   min-width: 0;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 12rpx 18rpx;
   font-size: 28rpx;
@@ -504,12 +504,12 @@ export default {
   line-height: 62rpx;
   font-size: 24rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225b57;
   border-radius: 10rpx;
 }
 .mini.ghost {
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645f;
+  background: #f6f5f1;
 }
 .mini::after {
   border: none;
@@ -518,7 +518,7 @@ export default {
 /* 口令 */
 .code-box {
   margin-top: 24rpx;
-  background: #eef2ff;
+  background: #e7eeea;
   border-radius: 14rpx;
   padding: 20rpx 24rpx;
 }
@@ -529,7 +529,7 @@ export default {
 }
 .code-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #53645f;
   flex-shrink: 0;
 }
 .code {
@@ -537,7 +537,7 @@ export default {
   min-width: 0;
   font-size: 30rpx;
   font-weight: 600;
-  color: #4f46e5;
+  color: #225b57;
   word-break: break-all;
 }
 .copy {
@@ -545,14 +545,14 @@ export default {
   color: #fff;
   font-size: 24rpx;
   padding: 10rpx 28rpx;
-  background: #4f46e5;
+  background: #225b57;
   border-radius: 999rpx;
 }
 .code-tip {
   display: block;
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 
 /* 概览 */
@@ -574,11 +574,11 @@ export default {
 .num {
   font-size: 36rpx;
   font-weight: 700;
-  color: #1f2333;
+  color: #1f2926;
 }
 .lbl {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 
 /* 管理行 */
@@ -586,21 +586,21 @@ export default {
   display: flex;
   align-items: center;
   padding: 26rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .row:last-child {
   border-bottom: none;
 }
 .label {
   width: 190rpx;
-  color: #374151;
+  color: #30403a;
   font-size: 28rpx;
   flex-shrink: 0;
 }
 .val {
   flex: 1;
   min-width: 0;
-  color: #6b7280;
+  color: #53645f;
   font-size: 25rpx;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -621,7 +621,7 @@ export default {
   align-items: center;
   gap: 18rpx;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .ev-row:last-child {
   border-bottom: none;
@@ -646,19 +646,19 @@ export default {
 }
 .ev-sub {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
   overflow-wrap: break-word; /* 时间放不下折行，不裁省略号 */
 }
 .ev-status {
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225b57;
+  background: #e7eeea;
   border-radius: 999rpx;
   padding: 6rpx 16rpx;
   white-space: nowrap;
 }
-.series-tag { font-size: 20rpx; color: #4f46e5; font-weight: 700; }
+.series-tag { font-size: 20rpx; color: #225b57; font-weight: 700; }
 .ev-remark {
   flex-shrink: 0;
   font-size: 22rpx;
@@ -674,7 +674,7 @@ export default {
 .empty-tip {
   padding: 30rpx 0;
   font-size: 24rpx;
-  color: #b0b5c1;
+  color: #687c72;
   text-align: center;
 }
 
@@ -702,7 +702,7 @@ export default {
 .import-ta {
   width: 100%;
   height: 260rpx;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 12rpx;
   padding: 16rpx;
   font-size: 24rpx;
@@ -723,12 +723,20 @@ export default {
 }
 .ghost-btn {
   flex: 1;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645f;
+  background: #f6f5f1;
 }
 .solid-btn {
   flex: 2;
   color: #fff;
-  background: #4f46e5;
+  background: #225b57;
 }
+
+.card { border:1rpx solid #dce5dd; border-radius:20rpx; }
+.hero { background:#fff; }
+.stats { gap:8rpx; }
+.stat { background:#e7eeea; border:1rpx solid #dce5dd; border-radius:16rpx; }
+.stat .num { color:#225b57; font-variant-numeric:tabular-nums; }
+.card-title { font-size:30rpx; color:#1f2926; }
+.row { min-height:80rpx; box-sizing:border-box; }
 </style>

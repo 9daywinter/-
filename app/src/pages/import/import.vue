@@ -11,9 +11,9 @@
     <block v-if="mode === 'file'">
       <view class="drop" @click="pickFile">
         <text class="drop-icon">📄</text>
-        <text v-if="!fileName">选教务系统导出的课表文件</text>
+        <text v-if="!fileName">选择教务系统导出的课表文件</text>
         <text v-else class="file-name">{{ fileName }}</text>
-        <text class="drop-sub">支持 .docx / .xlsx，本地解析，又快又准</text>
+        <text class="drop-sub">Word / Excel / 课表 JSON · 解析后先校对</text>
       </view>
       <view class="btn-row" v-if="fileName">
         <button class="btn-primary" :disabled="busy" @click="parseFile">
@@ -458,11 +458,11 @@ export default {
   text-align: center;
   padding: 16rpx 0;
   font-size: 28rpx;
-  color: #6b7280;
+  color: #53645f;
   border-radius: 10rpx;
 }
 .tab.on {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-weight: 600;
 }
@@ -475,7 +475,7 @@ export default {
   flex-direction: column;
   align-items: center;
   gap: 12rpx;
-  color: #6b7280;
+  color: #53645f;
   font-size: 28rpx;
 }
 .drop-icon {
@@ -483,10 +483,10 @@ export default {
 }
 .drop-sub {
   font-size: 22rpx;
-  color: #b0b5c1;
+  color: #687c72;
 }
 .file-name {
-  color: #4f46e5;
+  color: #225b57;
   font-weight: 600;
   word-break: break-all;
   padding: 0 24rpx;
@@ -494,7 +494,7 @@ export default {
 .clear-row {
   margin-top: 20rpx;
   font-size: 24rpx;
-  color: #9aa1b2;
+  color: #687c72;
   text-align: center;
 }
 .clear-link {
@@ -519,7 +519,7 @@ export default {
   margin-top: 24rpx;
 }
 .btn-primary {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-size: 28rpx;
   border-radius: 14rpx;
@@ -540,10 +540,10 @@ export default {
   align-items: center;
   margin: 32rpx 0 16rpx;
   font-size: 26rpx;
-  color: #4b5563;
+  color: #53645f;
 }
 .toggle-all {
-  color: #4f46e5;
+  color: #225b57;
 }
 .row-card {
   background: #fff;
@@ -572,8 +572,8 @@ export default {
   flex-shrink: 0;
 }
 .ck.on {
-  background: #4f46e5;
-  border-color: #4f46e5;
+  background: #225b57;
+  border-color: #225b57;
 }
 .name-input {
   flex: 1;
@@ -582,7 +582,7 @@ export default {
   min-width: 0;
 }
 .del {
-  color: #b0b5c1;
+  color: #687c72;
   padding: 4rpx 8rpx;
 }
 .row-mid {
@@ -592,13 +592,13 @@ export default {
   margin-top: 16rpx;
 }
 .mini-val {
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 10rpx 16rpx;
   font-size: 24rpx;
 }
 .to {
-  color: #9aa1b2;
+  color: #687c72;
   font-size: 24rpx;
 }
 .row-bot {
@@ -608,7 +608,7 @@ export default {
 }
 .loc-input {
   flex: 1;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 10rpx 16rpx;
   font-size: 24rpx;
@@ -616,7 +616,7 @@ export default {
 }
 .weeks-input {
   width: 180rpx;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 10rpx 16rpx;
   font-size: 24rpx;
@@ -624,4 +624,13 @@ export default {
 .save-row {
   margin-top: 12rpx;
 }
+
+.tabs { background:#e9eee8; border:1rpx solid #dce5dd; border-radius:18rpx; padding:7rpx; }
+.tab { min-height:76rpx; display:flex; align-items:center; justify-content:center; padding:0; font-weight:600; box-sizing:border-box; }
+.tab.on { background:#225b57; color:#fff; }
+.drop { border:2rpx dashed #a9bdb1; border-radius:20rpx; background:#fff; padding:64rpx 16rpx; color:#1f2926; }
+.drop-icon { color:#225b57; }
+.drop-sub,.clear-row { color:#53645f; }
+.row-card { border:1rpx solid #dce5dd; border-radius:18rpx; }
+.mini-val { font-size:22rpx; padding:12rpx 8rpx; }
 </style>

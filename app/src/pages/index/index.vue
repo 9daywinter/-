@@ -2,6 +2,7 @@
   <view class="page" :class="{ narrow: !isWide, wide: isWide }">
     <!-- 无学期引导 -->
     <view v-if="!term" class="empty">
+      <view class="empty-visual"><text>无闲</text><text class="empty-visual-sub">每一天，都有自己的刻度</text></view>
       <text class="empty-title">还没设置学期</text>
       <text class="empty-sub">先告诉 App 这学期什么时候开学，才能推算教学周</text>
       <button class="btn-primary" @click="goTerm">设置学期</button>
@@ -12,8 +13,8 @@
       <view class="week-bar">
         <view class="wk-btn" @click="shiftWeek(-1)">‹ 上一周</view>
         <view class="wk-cur" @click="goTerm">
-          <text>第 {{ week }} / {{ term.total_weeks }} 周 · 本周 {{ weekCount }} 门课</text>
-          <text v-if="week === term.current_week" class="wk-now">当前</text>
+          <view class="week-kicker">第 {{ week }} / {{ term.total_weeks }} 教学周 <text v-if="week === term.current_week" class="wk-now">本周</text></view>
+          <text class="week-span">{{ weekSpan }}</text>
           <text class="school-name">{{ term.slot_schedule ? term.slot_schedule.label : "原默认作息" }} ▾</text>
         </view>
         <view class="wk-btn" @click="shiftWeek(1)">下一周 ›</view>
@@ -21,16 +22,16 @@
 
       <!-- 工具入口 -->
       <view class="tool-bar">
-        <view class="tool-btn" @click="go('/pages/add/add')">➕ 添加日程</view>
-        <view class="tool-btn" @click="go('/pages/voice/voice')">🎤 速记</view>
-        <view class="tool-btn" @click="go('/pages/ddl/ddl')">⏰ DDL<template v-if="ddlOpenCount > 0"> {{ ddlOpenCount }}</template></view>
-        <view class="tool-btn" @click="go('/pages/profile/profile')">👤 主页</view>
+        <view class="tool-btn tool-primary" @click="go('/pages/add/add')"><text class="tool-glyph">＋</text><text>添加日程</text></view>
+        <view class="tool-btn" @click="go('/pages/voice/voice')"><text class="tool-glyph">≋</text><text>速记</text></view>
+        <view class="tool-btn" @click="go('/pages/ddl/ddl')"><text class="tool-glyph">◷</text><text>DDL<template v-if="ddlOpenCount > 0"> {{ ddlOpenCount }}</template></text></view>
+        <view class="tool-btn" @click="go('/pages/profile/profile')"><text class="tool-glyph">◎</text><text>主页</text></view>
       </view>
 
       <!-- FR-51 今日概览：打开即看今天的课 + 临近 DDL + 建议数，单屏 -->
       <view v-if="hasToday" class="today-card">
         <view class="today-head" @click="go('/pages/ddl/ddl')">
-          <text>📋 今天 {{ todayText }}</text>
+          <text>今日 · {{ todayText }}</text>
           <text class="today-stat">{{ todayView.courses.length }} 门课<template v-if="todayView.ddls.length"> · ⏰ {{ todayView.ddls.length }} 个 DDL</template></text>
         </view>
         <view v-for="c in todayView.courses.slice(0, 3)" :key="'c' + c.id" class="today-row" @click="onCourse(c)">
@@ -51,10 +52,12 @@
       </view>
 
       <!-- 课表头部：星期行（当天有 DDL 的列挂红色小药丸，区别于课/日程块） -->
+      <view class="grid-caption"><text class="grid-title">一周安排</text><text class="grid-note">{{ weekCount }} 门课程 · 点按查看详情</text></view>
       <view class="grid-head">
-        <view class="col-label"></view>
-        <view class="col-day" v-for="d in 7" :key="d">
-          <text class="day-name">周{{ DAY_NAMES[d - 1] }}</text>
+        <view class="col-label axis-heading"><text>节次</text><text>时间</text></view>
+        <view class="col-day" :class="{ 'day-today': weekDates[d-1] === todayKey }" v-for="d in 7" :key="d">
+          <text class="day-name">{{ DAY_NAMES[d - 1] }}</text>
+          <text class="day-date">{{ weekDates[d-1] ? Number(weekDates[d-1].slice(8,10)) : '' }}</text>
           <view v-if="ddlChips(d).length" class="ddl-chips" @click="go('/pages/ddl/ddl')">
             <view v-for="(c, i) in ddlChips(d)" :key="i" class="ddl-chip" :class="c.tier">
               {{ c.kind === "exam" ? "📝" : "⏰" }}{{ shortTitle(c.title) }}
@@ -84,7 +87,7 @@
               s > 1 && gapSpacerH(s - 1) > 0 ? { borderTop: '1rpx solid #e3e7ef' } : {},
             ]"
           >
-            <text class="slot-no">{{ s }} <text class="slot-time">{{ SLOT_TIMES[s - 1][0] }}-{{ SLOT_TIMES[s - 1][1] }}</text></text>
+            <view class="slot-no"><text class="period-num">{{ s }}</text><view class="slot-times"><text class="slot-time">{{ SLOT_TIMES[s - 1][0] }}</text><text class="slot-time">{{ SLOT_TIMES[s - 1][1] }}</text></view></view>
           </view>
         </view>
         <view class="days">
@@ -120,8 +123,8 @@
               @click="onCourse(c)"
             >
               <text class="course-name" :style="{ color: courseColor(c.name)[1] }">{{ c.name }}</text>
-              <text class="course-loc" v-if="c.location">📍 {{ c.location }}</text>
-              <text class="course-teacher" v-if="c.teacher">👤 {{ c.teacher }}</text>
+              <text class="course-loc" v-if="c.location">{{ c.location }}</text>
+              <text class="course-teacher" v-if="c.teacher">{{ c.teacher }}</text>
             </view>
             <view
               v-for="ev in eventRows[d]"
@@ -130,8 +133,12 @@
               :style="[eventStyle(ev), evTone(ev)]"
               @click="openEventSheet(ev)"
             >
-              <text class="ev-title" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).title + 'rpx' }">{{ ev.icon || defaultIcon }} {{ ev.title }}</text>
-              <text class="ev-time" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).sub + 'rpx' }">{{ evRangeText(ev) }}</text>
+              <text class="ev-title" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).title + 'rpx' }">{{ isWide ? (ev.icon || defaultIcon) + " " : "" }}{{ ev.title }}</text>
+              <text v-if="isWide" class="ev-time" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).sub + 'rpx' }">{{ evRangeText(ev) }}</text>
+              <view v-else-if="evGeom(ev).h >= 78" class="ev-compact-time" :style="{ color: evTone(ev).tt }">
+                <text>{{ ev.time_status === "todo" ? "待定" : String(ev.start_at).slice(11,16) }}</text>
+                <text v-if="evGeom(ev).h >= 115 && ev.time_status !== 'todo' && ev.time_status !== 'start_only'">{{ String(ev.end_at).slice(11,16) }}</text>
+              </view>
               <text class="ev-note" v-if="ev.note && evFont(ev).showNote" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).note + 'rpx' }">{{ ev.note }}</text>
             </view>
           </view>
@@ -319,11 +326,11 @@ export default {
       padBottomMin: 0,
       hourLines: [],
       evColors: [
-        { bg: "#fffbeb", bd: "#f59e0b", tt: "#b45309", nm: "琥珀" },
-        { bg: "#fdf2f8", bd: "#db2777", tt: "#be185d", nm: "粉" },
-        { bg: "#f0f9ff", bd: "#0284c7", tt: "#0369a1", nm: "天蓝" },
+        { bg:"#faf0df", bd:"#b98243", tt:"#754b24", nm:"琥珀" },
+        { bg:"#f3e8e9", bd:"#b77c86", tt:"#77444f", nm:"粉" },
+        { bg:"#e8eff5", bd:"#7999b5", tt:"#345a79", nm:"天蓝" },
         { bg: "#ecfdf5", bd: "#059669", tt: "#047857", nm: "绿" },
-        { bg: "#faf5ff", bd: "#9333ea", tt: "#7e22ce", nm: "紫" },
+        { bg:"#f0eaf3", bd:"#aa93b7", tt:"#654f76", nm:"紫" },
         { bg: "#f5f6fa", bd: "#94a3b8", tt: "#475569", nm: "灰" },
       ],
       showEvSheet: false,
@@ -351,6 +358,15 @@ export default {
     // 一节课的行高（rpx）：横屏/宽屏用紧凑行高，同屏能看更多节次
     rowH() {
       return this.isWide ? 78 : 100;
+    },
+    todayKey() {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;
+    },
+    weekSpan() {
+      if (!this.weekDates.length) return "一周安排";
+      const fmt = (d) => Number(d.slice(5,7)) + "月" + Number(d.slice(8,10)) + "日";
+      return fmt(this.weekDates[0]) + " – " + fmt(this.weekDates[6]);
     },
     // FR-51：今天日期文案 + 是否值得显示概览卡
     todayText() {
@@ -793,6 +809,7 @@ export default {
     // 横屏/宽屏 rpx 换算大（整屏宽撑满），整体再乘 0.78 压一档
     evFont(ev) {
       const h = this.evGeom(ev).h;
+      if (!this.isWide) return { title: h < 70 ? 19 : 21, sub: 18, note: 0, showNote:false };
       const k = this.isWide ? 0.78 : 1;
       const s = (n) => Math.round(n * k);
       if (h >= 200) return { title: s(32), sub: s(28), note: s(28), showNote: true };
@@ -804,10 +821,10 @@ export default {
       // 考试本体：朱红渐变 + 金边 + 白字，课表上一眼认出（与课程块/日程块完全不同）
       if (ev.type === "exam") {
         return {
-          background: "linear-gradient(135deg, #991b1b, #dc2626)",
-          border: "3rpx solid #f59e0b",
+          background: "#8e3835",
+          border: "2rpx solid #73302f",
           tt: "#ffffff",
-          boxShadow: "0 4rpx 16rpx rgba(185, 28, 28, 0.4)",
+          boxShadow: "none",
         };
       }
       const c = this.evColors[(ev.color_idx || 0) % this.evColors.length];
@@ -878,6 +895,7 @@ export default {
         top: firstSlotY + (c.start_slot - 1) * ROW_H + off + 2 + "rpx", // +2 露出格子顶线
         height: (c.end_slot - c.start_slot + 1) * ROW_H + midGaps - 10 + "rpx",
         background: courseColor(c.name)[0],
+        borderLeftColor: courseColor(c.name)[1],
       };
     },
     onCourse(c) {
@@ -1061,7 +1079,7 @@ export default {
   font-weight: 600;
 }
 .empty-sub {
-  color: #8a91a3;
+  color: #5e7068;
   font-size: 26rpx;
   margin-bottom: 40rpx;
 }
@@ -1075,7 +1093,7 @@ export default {
   margin-bottom: 16rpx;
 }
 .wk-btn {
-  color: #4f46e5;
+  color: #225b57;
   font-size: 26rpx;
   padding: 8rpx 0;
 }
@@ -1089,7 +1107,7 @@ export default {
 .wk-now {
   font-size: 20rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225b57;
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
 }
@@ -1103,7 +1121,7 @@ export default {
   flex: 1;
   min-width: 158rpx;
   background: #fff;
-  color: #4f46e5;
+  color: #225b57;
   font-size: 25rpx;
   border-radius: 14rpx;
   padding: 18rpx 0;
@@ -1117,7 +1135,7 @@ export default {
   display: flex;
   background: #fff;
   border-radius: 16rpx 16rpx 0 0;
-  border-bottom: 1rpx solid #e5e7eb;
+  border-bottom: 1rpx solid #dce5dd;
 }
 /* 整时线：只画在无课时段（顶部早段/末节之后），有课区靠每节自己的时间标注 */
 .grid-lines {
@@ -1135,7 +1153,7 @@ export default {
   left: 0;
   right: 0;
   height: 1rpx;
-  background: #d6dce6;
+  background: #d4ded7;
 }
 /* 现在时刻线：线在最底层（课块 z1/日程块 z2 之下），从空格透出不压字 */
 .now-line {
@@ -1165,7 +1183,7 @@ export default {
   pointer-events: none;
 }
 .grid-line.strong {
-  background: #b8c1d0;
+  background: #a9bdb1;
 }
 .col-label {
   width: 132rpx;
@@ -1177,7 +1195,7 @@ export default {
   text-align: center;
   padding: 12rpx 0;
   font-size: 26rpx;
-  color: #4b5563;
+  color: #53645f;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1206,8 +1224,8 @@ export default {
 .ddl-chip.red { background: #dc2626; }
 .ddl-chip.yellow { background: #d97706; }
 .ddl-chip.green { background: #059669; }
-.ddl-chip.overdue { background: #6b7280; }
-.ddl-chip.more { background: #eef2ff; color: #4f46e5; }
+.ddl-chip.overdue { background: #53645f; }
+.ddl-chip.more { background: #e7eeea; color: #225b57; }
 
 /* 课程详情弹层：头部色点+课名，右上角 ⋯ 菜单 */
 .course-sheet-head {
@@ -1218,18 +1236,18 @@ export default {
 }
 .course-sheet-title { display: flex; align-items: center; gap: 16rpx; min-width: 0; }
 .course-dot { width: 24rpx; height: 24rpx; border-radius: 8rpx; flex-shrink: 0; }
-.course-sheet-name { font-size: 34rpx; font-weight: 700; color: #1f2333; }
+.course-sheet-name { font-size: 34rpx; font-weight: 700; color: #1f2926; }
 .course-menu {
   font-size: 44rpx;
   font-weight: 700;
-  color: #6b7280;
+  color: #53645f;
   padding: 0 20rpx;
   line-height: 1;
   letter-spacing: 2rpx;
 }
-.course-menu:active { color: #4f46e5; }
+.course-menu:active { color: #225b57; }
 .course-sheet-body {
-  background: #f8f9fc;
+  background: #f4f6f2;
   border-radius: 16rpx;
   padding: 8rpx 24rpx;
 }
@@ -1238,12 +1256,12 @@ export default {
   align-items: baseline;
   gap: 20rpx;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #eef0f5;
+  border-bottom: 1rpx solid #e4e9e3;
 }
 .course-row:last-child { border-bottom: none; }
-.cr-label { width: 64rpx; font-size: 24rpx; color: #8a91a3; flex-shrink: 0; }
-.cr-val { font-size: 27rpx; color: #374151; flex: 1; min-width: 0; }
-.course-sheet-tip { text-align: center; font-size: 22rpx; color: #b0b5c1; margin-top: 24rpx; }
+.cr-label { width: 64rpx; font-size: 24rpx; color: #5e7068; flex-shrink: 0; }
+.cr-val { font-size: 27rpx; color: #30403a; flex: 1; min-width: 0; }
+.course-sheet-tip { text-align: center; font-size: 22rpx; color: #687c72; margin-top: 24rpx; }
 .grid-body {
   display: flex;
   background: #fff;
@@ -1263,19 +1281,19 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-bottom: 1rpx solid #e3e7ef;
+  border-bottom: 1rpx solid #dce5dd;
 }
 .slot-no {
   font-size: 26rpx;
   font-weight: 600;
-  color: #6b7280;
+  color: #53645f;
   display: flex;
   gap: 6rpx;
   align-items: baseline;
 }
 .slot-time {
   font-size: 18rpx;
-  color: #8a91a3;
+  color: #5e7068;
   font-weight: 400;
 }
 .slot-gap {
@@ -1285,7 +1303,7 @@ export default {
   right: -8rpx;
   text-align: center;
   font-size: 16rpx;
-  color: #b6bcc9;
+  color: #687c72;
   background: #fff;
   line-height: 1.3;
   z-index: 1;
@@ -1299,12 +1317,12 @@ export default {
 .day-col {
   position: relative;
   flex: 1;
-  border-left: 1rpx solid #e3e7ef;
+  border-left: 1rpx solid #dce5dd;
 }
 .slot-cell {
   box-sizing: border-box; /* border-bottom 计入 100rpx，否则每行实际 101rpx，课程块逐行偏上卡线 */
   height: 100rpx;
-  border-bottom: 1rpx solid #e3e7ef;
+  border-bottom: 1rpx solid #dce5dd;
 }
 /* 留白区（课前/课后）占位：不着色不强调"无课"，时刻交给 .pad-time 标注 */
 /* 留白区时刻标签：贴整时线右对齐，比节次时刻大一档 */
@@ -1313,7 +1331,7 @@ export default {
   right: 8rpx;
   transform: translateY(-50%);
   font-size: 26rpx;
-  color: #8a91a3;
+  color: #5e7068;
   font-variant-numeric: tabular-nums;
   z-index: 1;
 }
@@ -1338,11 +1356,11 @@ export default {
 }
 .course-loc {
   font-size: 23rpx;
-  color: #6b7280;
+  color: #53645f;
 }
 .course-teacher {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 .ev-block {
   position: absolute;
@@ -1393,11 +1411,11 @@ export default {
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
-  background: #f5f6fa;
+  background: #f6f5f1;
 }
 .icon-dot.sel {
-  background: #eef2ff;
-  box-shadow: 0 0 0 3rpx #4f46e5 inset;
+  background: #e7eeea;
+  box-shadow: 0 0 0 3rpx #225b57 inset;
 }
 .icon-dot.ts-dot {
   width: auto;
@@ -1447,7 +1465,7 @@ export default {
   display: flex;
   gap: 20rpx;
   padding: 12rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .detail-row:last-of-type {
   border-bottom: none;
@@ -1455,7 +1473,7 @@ export default {
 .d-label {
   width: 76rpx;
   flex-shrink: 0;
-  color: #6b7280;
+  color: #53645f;
   font-size: 26rpx;
 }
 .d-val {
@@ -1476,7 +1494,7 @@ export default {
   padding-top: 12rpx;
 }
 .to-label {
-  color: #4f46e5;
+  color: #225b57;
   font-size: 26rpx;
   margin: 0 4rpx;
 }
@@ -1497,9 +1515,9 @@ export default {
   gap: 14rpx;
   font-size: 27rpx;
   font-weight: 600;
-  color: #1f2333;
+  color: #1f2926;
   padding-bottom: 10rpx;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .today-stat {
   flex: 1;
@@ -1507,7 +1525,7 @@ export default {
   text-align: right;
   font-size: 22rpx;
   font-weight: 400;
-  color: #8a91a3;
+  color: #5e7068;
 }
 .today-row {
   display: flex;
@@ -1518,27 +1536,27 @@ export default {
 .today-time {
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #6b7280;
+  color: #53645f;
   font-variant-numeric: tabular-nums;
 }
 .today-name {
   flex: 1;
   min-width: 0;
   font-size: 26rpx;
-  color: #374151;
+  color: #30403a;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .today-loc {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 .today-row.ddl .today-name {
   color: #b91c1c;
 }
 .today-row.sug .today-name {
-  color: #4f46e5;
+  color: #225b57;
   font-size: 24rpx;
 }
 .today-tag {
@@ -1550,7 +1568,7 @@ export default {
 .today-tag.red { color: #b91c1c; background: #fee2e2; }
 .today-tag.yellow { color: #b45309; background: #fef3c7; }
 .today-tag.green { color: #047857; background: #d1fae5; }
-.today-tag.overdue { color: #4b5563; background: #e5e7eb; }
+.today-tag.overdue { color: #53645f; background: #dce5dd; }
 
 /* 时间冲突卡片入口 */
 .conflict-card {
@@ -1592,19 +1610,19 @@ export default {
 }
 .cf-item {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #e8ebe5;
 }
 .cf-text {
   display: block;
   font-size: 25rpx;
-  color: #374151;
+  color: #30403a;
   margin-bottom: 12rpx;
   line-height: 1.4;
 }
 .cf-axis {
   position: relative;
   height: 116rpx;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   overflow: hidden;
 }
@@ -1623,8 +1641,8 @@ export default {
   overflow: hidden;
 }
 .cf-block.course {
-  background: #e0e7ff;
-  border-color: #818cf8;
+  background: #dce8e3;
+  border-color: #78a29a;
 }
 .cf-block.sel {
   border: 4rpx solid #dc2626;
@@ -1632,8 +1650,8 @@ export default {
   z-index: 2;
 }
 .cf-block.course.sel {
-  background: #c7d2fe;
-  border-color: #4f46e5;
+  background: #c9ddd5;
+  border-color: #225b57;
 }
 .cf-block-t {
   font-size: 22rpx;
@@ -1644,7 +1662,7 @@ export default {
   text-overflow: ellipsis;
 }
 .cf-block.course .cf-block-t {
-  color: #312e81;
+  color: #274b47;
 }
 .cf-block-s {
   font-size: 19rpx;
@@ -1659,7 +1677,7 @@ export default {
 .cf-act {
   font-size: 25rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225b57;
   border-radius: 999rpx;
   padding: 10rpx 32rpx;
 }
@@ -1670,7 +1688,7 @@ export default {
   padding: 60rpx 0;
   text-align: center;
   font-size: 26rpx;
-  color: #8a91a3;
+  color: #5e7068;
 }
 
 /* 表单内的实时冲突提示（只提示不阻断） */
@@ -1773,13 +1791,13 @@ export default {
 }
 .label {
   width: 90rpx;
-  color: #6b7280;
+  color: #53645f;
   font-size: 26rpx;
   flex-shrink: 0;
 }
 .picker-val {
   flex: 1;
-  background: #f5f6fa;
+  background: #f6f5f1;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   font-size: 26rpx;
@@ -1792,7 +1810,7 @@ export default {
   justify-content: space-between;
 }
 .pick-wrap .caret {
-  color: #9ca3af;
+  color: #76877f;
   margin-left: 8rpx;
 }
 .cover {
@@ -1805,7 +1823,7 @@ export default {
 }
 .hint-row {
   font-size: 20rpx;
-  color: #b0b5c1;
+  color: #687c72;
   margin: -10rpx 0 16rpx 90rpx;
 }
 .sheet-btns {
@@ -1814,7 +1832,7 @@ export default {
   margin-top: 30rpx;
 }
 .btn-primary {
-  background: #4f46e5;
+  background: #225b57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 14rpx;
@@ -1830,8 +1848,8 @@ export default {
   border: none;
 }
 .btn-plain {
-  background: #f1f2f6;
-  color: #4b5563;
+  background: #e8ebe5;
+  color: #53645f;
   font-size: 31rpx;
   border-radius: 14rpx;
   height: 84rpx;
@@ -1847,4 +1865,64 @@ export default {
 .sheet-btns button {
   flex: 1;
 }
+
+/* 无闲｜暖纸深青。以下只调整渲染层，不变更课表几何中的 rowH / 节次逻辑。 */
+.page { padding: 20rpx 22rpx calc(154rpx + env(safe-area-inset-bottom)); max-width: 1160px; margin: 0 auto; box-sizing:border-box; }
+.week-bar { background: transparent; border-radius:0; padding: 12rpx 0 20rpx; margin-bottom:14rpx; gap:10rpx; align-items:center; border-bottom:1rpx solid #dce5dd; }
+.wk-btn { background:#fff; border:1rpx solid #dce5dd; color:#225b57; border-radius:14rpx; display:flex; align-items:center; justify-content:center; min-height:80rpx; width:126rpx; padding:0; flex-shrink:0; font-size:24rpx; box-sizing:border-box; }
+.wk-cur { display:flex; flex:1; min-width:0; flex-direction:column; align-items:center; gap:5rpx; }
+.week-kicker { font-size:22rpx; font-weight:500; color:#53645f; white-space:nowrap; }
+.wk-now { display:inline-block; color:#225b57; background:#e1ece5; font-size:18rpx; margin-left:5rpx; padding:2rpx 8rpx; border-radius:5rpx; }
+.week-span { color:#1f2926; font-size:34rpx; font-weight:700; line-height:1.22; text-align:center; letter-spacing:-1rpx; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.school-name { color:#53645f; font-size:20rpx; width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; display:block; text-align:center; font-weight:400; }
+.tool-bar { position:fixed; left:0; right:0; bottom:0; z-index:5; background:#fff; border-top:1rpx solid #dce5dd; padding:12rpx 24rpx calc(12rpx + env(safe-area-inset-bottom)); margin:0; display:flex; flex-wrap:nowrap; gap:8rpx; box-sizing:border-box; }
+.tool-btn { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2rpx; min-height:94rpx; padding:5rpx 0; font-size:22rpx; color:#53645f; font-weight:600; border-radius:12rpx; background:transparent; }
+.tool-glyph { font-size:36rpx; color:#225b57; line-height:1.1; font-weight:500; }
+.tool-primary { flex:1.35; background:#225b57; color:#fff; }
+.tool-primary .tool-glyph { color:#fff; }
+.today-card { background:#fff; border:1rpx solid #dce5dd; border-radius:18rpx; padding:14rpx 18rpx; margin-bottom:18rpx; }
+.today-head { border-bottom-color:#e8ebe5; color:#1f2926; font-size:25rpx; padding-bottom:10rpx; }
+.today-stat,.today-time,.today-loc { color:#53645f; }
+.today-time { background:#f6f5f1; border-radius:7rpx; padding:4rpx 8rpx; font-size:22rpx; }
+.today-row { padding:10rpx 0 0; }
+.grid-caption { display:flex; align-items:baseline; justify-content:space-between; gap:8rpx; margin:20rpx 0 10rpx; }
+.grid-title { font-size:31rpx; font-weight:700; color:#1f2926; letter-spacing:1rpx; }
+.grid-note { font-size:20rpx; color:#53645f; }
+.grid-head { border:1rpx solid #dce5dd; border-radius:18rpx 18rpx 0 0; box-sizing:border-box; overflow:hidden; }
+.grid-body { border:1rpx solid #dce5dd; border-top:0; box-sizing:border-box; }
+.col-label,.col-labels { width:100rpx; }
+.axis-heading { font-size:20rpx; line-height:1.25; color:#53645f; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#fafbf8; }
+.col-day { padding:10rpx 0 8rpx; gap:2rpx; color:#53645f; }
+.day-name { font-weight:600; font-size:22rpx; }
+.day-date { font-weight:600; font-size:27rpx; color:#1f2926; font-variant-numeric:tabular-nums; line-height:1.15; }
+.day-today { background:#e3eee8; }
+.day-today .day-name,.day-today .day-date { color:#225b57; }
+.days,.day-col { min-width:0; }
+.col-labels { background:#fafbf8; }
+.slot-label,.slot-cell { border-bottom-color:#e6ebe5; }
+.day-col { border-left-color:#e6ebe5; }
+.slot-no,.narrow .slot-no { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2rpx; }
+.period-num { font-size:22rpx; line-height:1; color:#225b57; font-weight:700; }
+.slot-times { display:flex; flex-direction:column; gap:1rpx; align-items:center; }
+.slot-time,.narrow .slot-time { font-size:19rpx; line-height:1.05; color:#53645f; font-variant-numeric:tabular-nums; }
+.course { left:3rpx; right:3rpx; padding:8rpx 5rpx 6rpx; border-left:4rpx solid; border-radius:8rpx; gap:3rpx; }
+.narrow .course-name { font-size:23rpx; line-height:1.27; -webkit-line-clamp:3; word-break:break-word; }
+.course-loc,.course-teacher { color:#53645f; }
+.ev-block { left:3rpx; right:3rpx; padding:5rpx; border-radius:8rpx; }
+.narrow .ev-title { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; word-break:break-word; }
+.narrow .ev-time { color:#53645f; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.empty { margin:18vh auto 0; max-width:620rpx; padding:30rpx; }
+.empty-visual { display:flex; flex-direction:column; align-items:center; gap:16rpx; color:#225b57; margin-bottom:26rpx; font-size:66rpx; font-weight:700; letter-spacing:7rpx; }
+.empty-visual-sub { font-size:22rpx; letter-spacing:2rpx; font-weight:400; color:#53645f; }
+.empty-sub { text-align:center; line-height:1.6; }
+.sheet { box-sizing:border-box; }
+.center-sheet { box-sizing:border-box; }
+.course-sheet-tip,.hint-row { color:#53645f; }
+.wide .week-span { font-size:28rpx; }
+.wide .tool-bar { padding:8px 12px 10px; max-width:1160px; margin:auto; border-radius:14px 14px 0 0; }
+.wide .tool-btn { min-height:44px; font-size:14px; }
+.wide .tool-glyph { font-size:22px; }
+
+.ev-compact-time { display:flex; flex-direction:column; align-items:flex-start; font-size:17rpx; line-height:1.08; font-variant-numeric:tabular-nums; padding-top:2rpx; gap:2rpx; }
+.narrow .ev-title { line-height:1.19; }
 </style>
