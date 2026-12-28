@@ -144,7 +144,7 @@ import { api } from "../../utils/api";
 import { DEFAULT_EVENT_ICON, EVENT_ICONS, TIME_STATUS } from "../../utils/slots";
 
 // 颜色与日程块配色一致（和 index 页 evColors 同源，此处只取描边色）
-const COLORS = ["#f59e0b", "#db2777", "#0284c7", "#059669", "#9333ea", "#94a3b8"];
+const COLORS = ["#9B5E31", "#9D6A7A", "#6D8CAA", "#648C70", "#89769A", "#87978C"];
 
 function pad(n) {
   return n < 10 ? "0" + n : "" + n;
@@ -556,7 +556,7 @@ export default {
   gap: 12rpx;
 }
 .btn-primary {
-  background: #4f46e5;
+  background: #225B57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 14rpx;
@@ -582,7 +582,7 @@ export default {
 }
 .label {
   width: 76rpx;
-  color: #6b7280;
+  color: #53645F;
   font-size: 26rpx;
   flex-shrink: 0;
 }
@@ -593,7 +593,7 @@ export default {
 }
 .val {
   flex: 1;
-  background: #f5f6fa;
+  background: #F6F5F1;
   border-radius: 10rpx;
   padding: 12rpx 16rpx;
   font-size: 26rpx;
@@ -608,7 +608,7 @@ export default {
   justify-content: space-between;
 }
 .pick-val .caret {
-  color: #9ca3af;
+  color: #66776D;
   margin-left: 8rpx;
 }
 .cover {
@@ -628,14 +628,14 @@ export default {
 }
 .chip {
   font-size: 24rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225B57;
+  background: #E8F0EA;
   border-radius: 999rpx;
   padding: 8rpx 22rpx;
 }
 .chip.on {
   color: #fff;
-  background: #4f46e5;
+  background: #225B57;
   font-weight: 600;
 }
 .rep-chips { display: flex; gap: 14rpx; flex: 1; }
@@ -643,28 +643,28 @@ export default {
 .clash-hint {
   margin: 12rpx 0 4rpx;
   font-size: 24rpx;
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 2rpx solid #fecaca;
+  color: #932F2F;
+  background: #FAEDE9;
+  border: 2rpx solid #E7BDB6;
   border-radius: 10rpx;
   padding: 16rpx 18rpx;
   line-height: 1.45;
 }
 .clash-sub {
-  color: #b91c1c;
+  color: #932F2F;
   opacity: 0.65;
   font-size: 21rpx;
 }
 .rep-note {
   font-size: 22rpx;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645F;
+  background: #F6F5F1;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   line-height: 1.5;
 }
-.rep-cross { color: #b45309; font-weight: 600; }
-.series-tag { font-size: 20rpx; color: #4f46e5; font-weight: 600; }
+.rep-cross { color: #875026; font-weight: 600; }
+.series-tag { font-size: 20rpx; color: #225B57; font-weight: 600; }
 .icon-chips {
   flex-wrap: wrap;
 }
@@ -677,7 +677,7 @@ export default {
   align-items: center;
   justify-content: center;
   border-radius: 12rpx;
-  background: #f5f6fa;
+  background: #F6F5F1;
 }
 .icon-chips .icon-pick.ts-pick {
   width: auto;        /* 文字标签不适用 emoji 方块的固定宽 */
@@ -687,8 +687,8 @@ export default {
   white-space: nowrap;
 }
 .icon-chips .icon-pick.on {
-  background: #eef2ff;
-  box-shadow: 0 0 0 3rpx #4f46e5 inset;
+  background: #E8F0EA;
+  box-shadow: 0 0 0 3rpx #225B57 inset;
 }
 .color-chips {
   flex-wrap: wrap;
@@ -702,11 +702,11 @@ export default {
   box-sizing: border-box;
 }
 .color-chips .dot.on {
-  border-color: #1f2937;
+  border-color: #1F2926;
 }
 .series-edit-tip {
-  background: #fff7ed;
-  color: #b45309;
+  background: #F5ECE0;
+  color: #875026;
   font-size: 22rpx;
   border-radius: 10rpx;
   padding: 10rpx 16rpx;
@@ -718,8 +718,8 @@ export default {
 }
 .btn-plain {
   flex: 1;
-  background: #f1f2f6;
-  color: #4b5563;
+  background: #E9EDE7;
+  color: #42534C;
   font-size: 31rpx;
   border-radius: 14rpx;
   height: 84rpx;
@@ -740,13 +740,13 @@ export default {
   align-items: center;
   justify-content: space-between;
   padding: 16rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .ev-row:last-child {
   border-bottom: none;
 }
 .ev-row.editing {
-  background: #eef2ff;
+  background: #E8F0EA;
   border-radius: 10rpx;
   padding-left: 12rpx;
   padding-right: 12rpx;
@@ -764,13 +764,26 @@ export default {
 }
 .ev-time {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 .ev-del {
-  color: #b0b5c1;
+  color: #66776D;
   font-size: 24rpx;
   flex-shrink: 0;
   margin-left: 12rpx;
   padding: 6rpx 10rpx;
 }
+
+.card { border: 1px solid #DCE5DD; border-radius: 12px; }
+.card-title { font-size: 20px; font-weight: 700; }
+.form-row { padding: 2px 0; min-height: 44px; margin-bottom: 8px; border-bottom: 1px solid #E9EDE7; }
+.form-row input, .pick-val { min-height: 38px; box-sizing: border-box; }
+.pick-val { min-width: 0; }
+.rep-chips { min-width: 0; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 12px; border-radius: 8px; min-height: 31px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 5px 9px; }
+.icon-chips .icon-pick { width: 34px; height: 34px; }
+.color-chips .dot { width: 28px; height: 28px; }
+.btn-primary, .btn-plain { min-height: 44px; }
+.ev-del { min-height: 44px; display: flex; align-items: center; }
+
 </style>

@@ -74,11 +74,11 @@ export default {
   display: flex;
   align-items: center;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .label {
   width: 180rpx;
-  color: #6b7280;
+  color: #53645F;
   font-size: 28rpx;
   flex-shrink: 0;
 }
@@ -89,19 +89,19 @@ export default {
 }
 .val {
   flex: 1;
-  background: #f5f6fa;
+  background: #F6F5F1;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   font-size: 26rpx;
 }
 /* 日期 picker 原生输入框遮盖修复：文字自绘 + 透明点击层（同 add 页） */
 .pick-wrap { position: relative; display: flex; align-items: center; justify-content: space-between; }
-.pick-wrap .caret { color: #9ca3af; margin-left: 8rpx; }
+.pick-wrap .caret { color: #66776D; margin-left: 8rpx; }
 .cover { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; }
 .tip {
   padding: 20rpx 0;
   font-size: 22rpx;
-  color: #b0b5c1;
+  color: #66776D;
 }
 .card-title {
   padding-top: 24rpx;
@@ -111,14 +111,14 @@ export default {
 .code {
   flex: 1;
   font-size: 28rpx;
-  color: #4f46e5;
+  color: #225B57;
   word-break: break-all;
 }
 .copy {
-  color: #4f46e5;
+  color: #225B57;
   font-size: 24rpx;
   padding: 6rpx 16rpx;
-  background: #eef2ff;
+  background: #E8F0EA;
   border-radius: 999rpx;
   flex-shrink: 0;
 }
@@ -130,7 +130,7 @@ export default {
   line-height: 60rpx;
   font-size: 24rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225B57;
   border-radius: 10rpx;
 }
 .mini::after {
@@ -138,7 +138,7 @@ export default {
 }
 .save {
   margin-top: 60rpx;
-  background: #4f46e5;
+  background: #225B57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 14rpx;
@@ -152,4 +152,11 @@ export default {
 .save::after {
   border: none;
 }
+
+.card { border: 1px solid #DCE5DD; border-radius: 12px; }
+.row { min-height: 48px; padding: 10px 0; box-sizing: border-box; }
+.row input, .val { min-height: 38px; box-sizing: border-box; }
+.tip { font-size: 13px; line-height: 1.6; color: #53645F; }
+.save { min-height: 44px; margin-top: 18px; }
+
 </style>

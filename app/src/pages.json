@@ -32,11 +32,11 @@
 		}
 	],
 	"globalStyle": {
-		"navigationBarTextStyle": "white",
+		"navigationBarTextStyle": "black",
 		"navigationBarTitleText": "九日冬のschedule",
-		"navigationBarBackgroundColor": "#4F46E5",
-		"backgroundColor": "#F5F6FA",
-		"rpxCalcMaxDeviceWidth": 1600,
-		"rpxCalcBaseDeviceWidth": 750
+		"navigationBarBackgroundColor": "#F6F5F1",
+		"backgroundColor": "#F6F5F1",
+		"rpxCalcMaxDeviceWidth": 600,
+		"rpxCalcBaseDeviceWidth": 600
 	}
 }

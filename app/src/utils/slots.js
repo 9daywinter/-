@@ -37,12 +37,12 @@ export const TIME_STATUS = [
 
 // 课程卡片配色（按名称哈希取色，同一门课颜色稳定）
 const PALETTE = [
-  ["#EEF2FF", "#4F46E5"],
-  ["#ECFDF5", "#059669"],
-  ["#FFF7ED", "#EA580C"],
-  ["#FDF2F8", "#DB2777"],
-  ["#F0F9FF", "#0284C7"],
-  ["#FAFAF5", "#65A30D"],
+  ["#E3E9F1", "#314F71"],
+  ["#DCEBE3", "#285B46"],
+  ["#F1E4D4", "#80532F"],
+  ["#F0E3E8", "#754653"],
+  ["#DDECEB", "#2B6269"],
+  ["#E6EADB", "#4B5E31"],
 ];
 export function courseColor(name) {
   let h = 0;

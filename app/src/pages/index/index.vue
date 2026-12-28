@@ -9,34 +9,41 @@
 
     <block v-else>
       <!-- 周切换 -->
-      <view class="week-bar">
-        <view class="wk-btn" @click="shiftWeek(-1)">‹ 上一周</view>
-        <view class="wk-cur" @click="goTerm">
-          <text>第 {{ week }} / {{ term.total_weeks }} 周 · 本周 {{ weekCount }} 门课</text>
-          <text v-if="term.teaching_today && week === term.current_week" class="wk-now">当前</text>
+      <view class="week-summary">
+        <view class="week-caption">
+          <text class="term-caption">{{ term.name || "本学期" }}</text>
+          <text v-if="term.teaching_today && week === term.current_week" class="wk-now">当前周</text>
         </view>
-        <view class="wk-btn" @click="shiftWeek(1)">下一周 ›</view>
+        <view class="week-bar">
+          <view class="wk-btn" @click="shiftWeek(-1)">‹ 上一周</view>
+          <view class="wk-cur" @click="goTerm">
+            <text class="week-title">第 {{ week }} 周</text>
+            <text class="week-sub">共 {{ term.total_weeks }} 周 · {{ weekCount }} 门课程</text>
+          </view>
+          <view class="wk-btn" @click="shiftWeek(1)">下一周 ›</view>
+        </view>
       </view>
 
       <!-- 工具入口 -->
       <view class="tool-bar">
-        <view class="tool-btn" @click="go('/pages/add/add')">➕ 添加日程</view>
-        <view class="tool-btn" @click="go('/pages/ddl/ddl')">⏰ DDL<template v-if="ddlOpenCount > 0"> {{ ddlOpenCount }}</template></view>
-        <view class="tool-btn" @click="go('/pages/profile/profile')">👤 主页</view>
+        <view class="tool-btn primary-tool" @click="go('/pages/add/add')">＋ 添加日程</view>
+        <view class="tool-btn" @click="go('/pages/ddl/ddl')">DDL<text class="tool-count" v-if="ddlOpenCount > 0">{{ ddlOpenCount }}</text></view>
+        <view class="tool-btn" @click="go('/pages/profile/profile')">主页</view>
       </view>
 
       <!-- FR-51 今日概览：打开即看今天的课 + 临近 DDL + 建议数，单屏 -->
-      <view v-if="hasToday" class="today-card">
+      <view class="today-card">
         <view class="today-head" @click="go('/pages/ddl/ddl')">
-          <text>📋 今天 {{ todayText }}</text>
-          <text class="today-stat">{{ todayView.courses.length }} 门课<template v-if="todayView.ddls.length"> · ⏰ {{ todayView.ddls.length }} 个 DDL</template></text>
+          <view class="today-heading"><text class="today-kicker">今日课程与截止</text><text class="today-date">{{ todayText }}</text></view>
+          <text class="today-stat">{{ todayView.courses.length }} 门课<template v-if="todayView.ddls.length"> · {{ todayView.ddls.length }} 个临近 DDL</template></text>
         </view>
+        <view v-if="!hasToday" class="today-empty">今天没有课程或临近截止事项。</view>
         <view v-for="c in todayView.courses.slice(0, 3)" :key="'c' + c.id" class="today-row" @click="onCourse(c)">
           <text class="today-time">{{ courseTimeText(c) }}</text>
-          <text class="today-name">{{ c.name }}<text v-if="c.location" class="today-loc"> 📍{{ c.location }}</text></text>
+          <text class="today-name">{{ c.name }}<text v-if="c.location" class="today-loc"> · {{ c.location }}</text></text>
         </view>
         <view v-for="d in todayView.ddls" :key="'d' + d.id" class="today-row ddl" @click="go('/pages/ddl/ddl')">
-          <text class="today-time">⏰ {{ String(d.due_at).slice(11, 16) }}</text>
+          <text class="today-time">{{ String(d.due_at).slice(5, 10) }} {{ String(d.due_at).slice(11, 16) }}</text>
           <text class="today-name">{{ d.title }}</text>
           <text class="today-tag" :class="d.tier">{{ d.remain_text }}</text>
         </view>
@@ -49,10 +56,15 @@
       </view>
 
       <!-- 课表头部：星期行（当天有 DDL 的列挂红色小药丸，区别于课/日程块） -->
+      <view class="calendar-caption">
+        <text class="calendar-title">本周课表</text>
+        <text class="calendar-range">{{ weekDates[0] ? weekDates[0].slice(5).replace("-", "/") : "" }} – {{ weekDates[6] ? weekDates[6].slice(5).replace("-", "/") : "" }}</text>
+      </view>
       <view class="grid-head">
-        <view class="col-label"></view>
-        <view class="col-day" v-for="d in 7" :key="d">
+        <view class="col-label"><text>节次</text></view>
+        <view class="col-day" :class="{ 'is-today': weekDates[d - 1] === todayKey, 'weekend': d >= 6 }" v-for="d in 7" :key="d">
           <text class="day-name">周{{ DAY_NAMES[d - 1] }}</text>
+          <text class="day-date">{{ weekDates[d - 1] ? weekDates[d - 1].slice(8) : "" }}</text>
           <view v-if="ddlChips(d).length" class="ddl-chips" @click="go('/pages/ddl/ddl')">
             <view v-for="(c, i) in ddlChips(d)" :key="i" class="ddl-chip" :class="c.tier">
               {{ c.kind === "exam" ? "📝" : "⏰" }}{{ shortTitle(c.title) }}
@@ -82,7 +94,7 @@
               s > 1 && gapSpacerH(s - 1) > 0 ? { boxShadow: 'inset 0 1rpx 0 #e3e7ef, inset 0 -1rpx 0 #e3e7ef' } : {},
             ]"
           >
-            <text class="slot-no">{{ s }} <text class="slot-time">{{ SLOT_TIMES[s - 1][0] }}-{{ SLOT_TIMES[s - 1][1] }}</text></text>
+            <view class="slot-no"><text>{{ s }}</text><view class="slot-time"><text>{{ SLOT_TIMES[s - 1][0] }}</text><text class="slot-dash">–</text><text>{{ SLOT_TIMES[s - 1][1] }}</text></view></view>
           </view>
         </view>
         <view class="days">
@@ -98,7 +110,7 @@
           <!-- 现在时刻线：线沉底不压字，时间胶囊独立浮在左端（每 30 秒走一格） -->
           <view v-if="nowLineY !== null" class="now-line" :style="{ top: (nowLineY - 1) + 'rpx' }"></view>
           <text v-if="nowLineY !== null" class="now-tag" :style="{ top: (nowLineY - 1) + 'rpx' }">{{ nowText }}</text>
-          <view v-for="d in 7" :key="d" class="day-col">
+          <view v-for="d in 7" :key="d" class="day-col" :class="{ 'is-today': weekDates[d - 1] === todayKey, 'weekend': d >= 6 }">
             <view v-if="padTopMin > 0" class="slot-cell pad-cell-day" :style="{ height: (padTopMin / minPerSlot * rowH) + 'rpx' }"></view>
             <view
               v-for="s in SLOT_COUNT"
@@ -128,7 +140,7 @@
               :style="[eventStyle(ev), evTone(ev)]"
               @click="openEventSheet(ev)"
             >
-              <text class="ev-title" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).title + 'rpx' }">{{ ev.icon || defaultIcon }} {{ ev.title }}</text>
+              <text class="ev-title" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).title + 'rpx' }"><text class="ev-grid-icon">{{ ev.icon || defaultIcon }} </text>{{ ev.title }}</text>
               <text class="ev-time" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).sub + 'rpx' }">{{ evRangeText(ev) }}</text>
               <text class="ev-note" v-if="ev.note && evFont(ev).showNote" :style="{ color: evTone(ev).tt, fontSize: evFont(ev).note + 'rpx' }">{{ ev.note }}</text>
             </view>
@@ -142,7 +154,7 @@
       <view class="sheet center-sheet" @click.stop>
         <view class="course-sheet-head">
           <view class="course-sheet-title">
-            <view class="course-dot" :style="{ background: courseColor(courseDetail.name)[0] }"></view>
+            <view class="course-dot" :style="{ background: courseColor(courseDetail.name)[1] }"></view>
             <text class="course-sheet-name">{{ courseDetail.name }}</text>
           </view>
           <text class="course-menu" @click="courseMenu">⋯</text>
@@ -321,12 +333,12 @@ export default {
       padBottomMin: 0,
       hourLines: [],
       evColors: [
-        { bg: "#fffbeb", bd: "#f59e0b", tt: "#b45309", nm: "琥珀" },
-        { bg: "#fdf2f8", bd: "#db2777", tt: "#be185d", nm: "粉" },
-        { bg: "#f0f9ff", bd: "#0284c7", tt: "#0369a1", nm: "天蓝" },
-        { bg: "#ecfdf5", bd: "#059669", tt: "#047857", nm: "绿" },
-        { bg: "#faf5ff", bd: "#9333ea", tt: "#7e22ce", nm: "紫" },
-        { bg: "#f5f6fa", bd: "#94a3b8", tt: "#475569", nm: "灰" },
+        { bg: "#F5ECE0", bd: "#9B5E31", tt: "#754822", nm: "琥珀" },
+        { bg: "#F3E6EC", bd: "#9D6A7A", tt: "#754653", nm: "粉" },
+        { bg: "#E3E9F1", bd: "#6D8CAA", tt: "#314F71", nm: "天蓝" },
+        { bg: "#E1EDE6", bd: "#648C70", tt: "#285B46", nm: "绿" },
+        { bg: "#EEE7F1", bd: "#89769A", tt: "#60486F", nm: "紫" },
+        { bg: "#EAEDE9", bd: "#87978C", tt: "#42534C", nm: "灰" },
       ],
       showEvSheet: false,
       _evId: null,
@@ -358,6 +370,10 @@ export default {
     todayText() {
       const n = new Date();
       return `${n.getMonth() + 1}/${n.getDate()} 周${DAY_NAMES[(n.getDay() || 7) - 1]}`;
+    },
+    todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     },
     hasToday() {
       const v = this.todayView;
@@ -798,13 +814,12 @@ export default {
       return { title: s(25), sub: s(21), note: 0, showNote: false };
     },
     evTone(ev) {
-      // 考试本体：朱红渐变 + 金边 + 白字，课表上一眼认出（与课程块/日程块完全不同）
+      // 考试以实色朱红和白字区分，不依赖渐变或阴影。
       if (ev.type === "exam") {
         return {
-          background: "linear-gradient(135deg, #991b1b, #dc2626)",
-          border: "3rpx solid #f59e0b",
+          background: "#932F2F",
+          border: "2rpx solid #932F2F",
           tt: "#ffffff",
-          boxShadow: "0 4rpx 16rpx rgba(185, 28, 28, 0.4)",
         };
       }
       const c = this.evColors[(ev.color_idx || 0) % this.evColors.length];
@@ -874,6 +889,7 @@ export default {
         top: y0 + 4 + "rpx",     // 上留 4rpx，格子线不被压住
         height: Math.max(y1 - y0 - 10, 40) + "rpx", // 上下各留白，格线可见
         background: courseColor(c.name)[0],
+        borderLeft: `3rpx solid ${courseColor(c.name)[1]}`,
       };
     },
     onCourse(c) {
@@ -1054,7 +1070,7 @@ export default {
   font-weight: 600;
 }
 .empty-sub {
-  color: #8a91a3;
+  color: #53645F;
   font-size: 26rpx;
   margin-bottom: 40rpx;
 }
@@ -1068,7 +1084,7 @@ export default {
   margin-bottom: 16rpx;
 }
 .wk-btn {
-  color: #4f46e5;
+  color: #225B57;
   font-size: 26rpx;
   padding: 8rpx 0;
 }
@@ -1082,7 +1098,7 @@ export default {
 .wk-now {
   font-size: 20rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225B57;
   border-radius: 8rpx;
   padding: 2rpx 10rpx;
 }
@@ -1096,7 +1112,7 @@ export default {
   flex: 1;
   min-width: 158rpx;
   background: #fff;
-  color: #4f46e5;
+  color: #225B57;
   font-size: 25rpx;
   border-radius: 14rpx;
   padding: 18rpx 0;
@@ -1110,7 +1126,7 @@ export default {
   display: flex;
   background: #fff;
   border-radius: 16rpx 16rpx 0 0;
-  border-bottom: 1rpx solid #e5e7eb;
+  border-bottom: 1rpx solid #DCE5DD;
 }
 /* 整时线：只画在无课时段（顶部早段/末节之后），有课区靠每节自己的时间标注 */
 .grid-lines {
@@ -1128,7 +1144,7 @@ export default {
   left: 0;
   right: 0;
   height: 1rpx;
-  background: #d6dce6;
+  background: #DCE5DD;
 }
 /* 现在时刻线：线在最底层（课块 z1/日程块 z2 之下），从空格透出不压字 */
 .now-line {
@@ -1136,7 +1152,7 @@ export default {
   left: 0;
   right: 0;
   height: 3rpx;
-  background: #ef4444;
+  background: #A93636;
   border-radius: 2rpx;
   z-index: 0;
   pointer-events: none;
@@ -1148,7 +1164,7 @@ export default {
   left: 0;
   top: 0;
   transform: translateY(-50%);
-  background: #ef4444;
+  background: #A93636;
   color: #fff;
   font-size: 18rpx;
   line-height: 1.2;
@@ -1158,7 +1174,7 @@ export default {
   pointer-events: none;
 }
 .grid-line.strong {
-  background: #b8c1d0;
+  background: #B7C6BA;
 }
 .col-label {
   width: 132rpx;
@@ -1170,7 +1186,7 @@ export default {
   text-align: center;
   padding: 12rpx 0;
   font-size: 26rpx;
-  color: #4b5563;
+  color: #42534C;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1198,11 +1214,11 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ddl-chip.red { background: #dc2626; }
-.ddl-chip.yellow { background: #d97706; }
-.ddl-chip.green { background: #059669; }
-.ddl-chip.overdue { background: #6b7280; }
-.ddl-chip.more { background: #eef2ff; color: #4f46e5; }
+.ddl-chip.red { background: #A93636; }
+.ddl-chip.yellow { background: #9B5E31; }
+.ddl-chip.green { background: #33745E; }
+.ddl-chip.overdue { background: #53645F; }
+.ddl-chip.more { background: #E8F0EA; color: #225B57; }
 
 /* 课程详情弹层：头部色点+课名，右上角 ⋯ 菜单 */
 .course-sheet-head {
@@ -1213,18 +1229,18 @@ export default {
 }
 .course-sheet-title { display: flex; align-items: center; gap: 16rpx; min-width: 0; }
 .course-dot { width: 24rpx; height: 24rpx; border-radius: 8rpx; flex-shrink: 0; }
-.course-sheet-name { font-size: 34rpx; font-weight: 700; color: #1f2333; }
+.course-sheet-name { font-size: 34rpx; font-weight: 700; color: #1F2926; }
 .course-menu {
   font-size: 44rpx;
   font-weight: 700;
-  color: #6b7280;
+  color: #53645F;
   padding: 0 20rpx;
   line-height: 1;
   letter-spacing: 2rpx;
 }
-.course-menu:active { color: #4f46e5; }
+.course-menu:active { color: #225B57; }
 .course-sheet-body {
-  background: #f8f9fc;
+  background: #F6F5F1;
   border-radius: 16rpx;
   padding: 8rpx 24rpx;
 }
@@ -1233,12 +1249,12 @@ export default {
   align-items: baseline;
   gap: 20rpx;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #eef0f5;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .course-row:last-child { border-bottom: none; }
-.cr-label { width: 64rpx; font-size: 24rpx; color: #8a91a3; flex-shrink: 0; }
-.cr-val { font-size: 27rpx; color: #374151; flex: 1; min-width: 0; }
-.course-sheet-tip { text-align: center; font-size: 22rpx; color: #b0b5c1; margin-top: 24rpx; }
+.cr-label { width: 64rpx; font-size: 24rpx; color: #53645F; flex-shrink: 0; }
+.cr-val { font-size: 27rpx; color: #2A3632; flex: 1; min-width: 0; }
+.course-sheet-tip { text-align: center; font-size: 22rpx; color: #66776D; margin-top: 24rpx; }
 .grid-body {
   display: flex;
   background: #fff;
@@ -1252,7 +1268,7 @@ export default {
   position: relative; /* 留白区时刻标签的定位包含块 */
 }
 .pad-cell {
-  box-shadow: inset 0 -1rpx 0 #e3e7ef; /* 与右侧留白格同一根线 */
+  box-shadow: inset 0 -1rpx 0 #DCE5DD; /* 与右侧留白格同一根线 */
 }
 .slot-label {
   position: relative;
@@ -1260,19 +1276,19 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 -1rpx 0 #e3e7ef; /* 横线用阴影画，不占高度 */
+  box-shadow: inset 0 -1rpx 0 #DCE5DD; /* 横线用阴影画，不占高度 */
 }
 .slot-no {
   font-size: 26rpx;
   font-weight: 600;
-  color: #6b7280;
+  color: #53645F;
   display: flex;
   gap: 6rpx;
   align-items: baseline;
 }
 .slot-time {
   font-size: 18rpx;
-  color: #8a91a3;
+  color: #53645F;
   font-weight: 400;
 }
 .slot-gap {
@@ -1282,7 +1298,7 @@ export default {
   right: -8rpx;
   text-align: center;
   font-size: 16rpx;
-  color: #b6bcc9;
+  color: #66776D;
   background: #fff;
   line-height: 1.3;
   z-index: 1;
@@ -1297,11 +1313,11 @@ export default {
   position: relative;
   flex: 1;
   min-width: 0;
-  box-shadow: inset 1rpx 0 0 #e3e7ef; /* 同 .col-day：线不占宽度，两行等宽 */
+  box-shadow: inset 1rpx 0 0 #DCE5DD; /* 同 .col-day：线不占宽度，两行等宽 */
 }
 .slot-cell {
   height: 100rpx;
-  box-shadow: inset 0 -1rpx 0 #e3e7ef; /* 同 .slot-label：横线不占高度，两列必然同高 */
+  box-shadow: inset 0 -1rpx 0 #DCE5DD; /* 同 .slot-label：横线不占高度，两列必然同高 */
 }
 /* 留白区（课前/课后）占位：不着色不强调"无课"，时刻交给 .pad-time 标注 */
 /* 留白区时刻标签：贴整时线右对齐，比节次时刻大一档 */
@@ -1310,7 +1326,7 @@ export default {
   right: 8rpx;
   transform: translateY(-50%);
   font-size: 26rpx;
-  color: #8a91a3;
+  color: #53645F;
   font-variant-numeric: tabular-nums;
   z-index: 1;
 }
@@ -1335,11 +1351,11 @@ export default {
 }
 .course-loc {
   font-size: 23rpx;
-  color: #6b7280;
+  color: #53645F;
 }
 .course-teacher {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 .ev-block {
   position: absolute;
@@ -1390,11 +1406,11 @@ export default {
   align-items: center;
   justify-content: center;
   font-size: 30rpx;
-  background: #f5f6fa;
+  background: #F6F5F1;
 }
 .icon-dot.sel {
-  background: #eef2ff;
-  box-shadow: 0 0 0 3rpx #4f46e5 inset;
+  background: #E8F0EA;
+  box-shadow: 0 0 0 3rpx #225B57 inset;
 }
 .icon-dot.ts-dot {
   width: auto;
@@ -1444,7 +1460,7 @@ export default {
   display: flex;
   gap: 20rpx;
   padding: 12rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .detail-row:last-of-type {
   border-bottom: none;
@@ -1452,7 +1468,7 @@ export default {
 .d-label {
   width: 76rpx;
   flex-shrink: 0;
-  color: #6b7280;
+  color: #53645F;
   font-size: 26rpx;
 }
 .d-val {
@@ -1473,7 +1489,7 @@ export default {
   padding-top: 12rpx;
 }
 .to-label {
-  color: #4f46e5;
+  color: #225B57;
   font-size: 26rpx;
   margin: 0 4rpx;
 }
@@ -1494,9 +1510,9 @@ export default {
   gap: 14rpx;
   font-size: 27rpx;
   font-weight: 600;
-  color: #1f2333;
+  color: #1F2926;
   padding-bottom: 10rpx;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .today-stat {
   flex: 1;
@@ -1504,7 +1520,7 @@ export default {
   text-align: right;
   font-size: 22rpx;
   font-weight: 400;
-  color: #8a91a3;
+  color: #53645F;
 }
 .today-row {
   display: flex;
@@ -1515,27 +1531,27 @@ export default {
 .today-time {
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #6b7280;
+  color: #53645F;
   font-variant-numeric: tabular-nums;
 }
 .today-name {
   flex: 1;
   min-width: 0;
   font-size: 26rpx;
-  color: #374151;
+  color: #2A3632;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .today-loc {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 .today-row.ddl .today-name {
-  color: #b91c1c;
+  color: #932F2F;
 }
 .today-row.sug .today-name {
-  color: #4f46e5;
+  color: #225B57;
   font-size: 24rpx;
 }
 .today-tag {
@@ -1544,18 +1560,18 @@ export default {
   border-radius: 999rpx;
   padding: 4rpx 14rpx;
 }
-.today-tag.red { color: #b91c1c; background: #fee2e2; }
-.today-tag.yellow { color: #b45309; background: #fef3c7; }
-.today-tag.green { color: #047857; background: #d1fae5; }
-.today-tag.overdue { color: #4b5563; background: #e5e7eb; }
+.today-tag.red { color: #932F2F; background: #F6DEDA; }
+.today-tag.yellow { color: #875026; background: #F1E5CF; }
+.today-tag.green { color: #28694F; background: #DDEAE0; }
+.today-tag.overdue { color: #42534C; background: #DCE5DD; }
 
 /* 时间冲突卡片入口 */
 .conflict-card {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  background: #fef2f2;
-  border: 2rpx solid #fecaca;
+  background: #FAEDE9;
+  border: 2rpx solid #E7BDB6;
   border-radius: 14rpx;
   padding: 20rpx 24rpx;
   margin-bottom: 14rpx;
@@ -1565,13 +1581,13 @@ export default {
   min-width: 0;
   font-size: 26rpx;
   font-weight: 600;
-  color: #b91c1c;
+  color: #932F2F;
 }
 .conflict-go {
   flex-shrink: 0;
   font-size: 24rpx;
   color: #fff;
-  background: #dc2626;
+  background: #A93636;
   border-radius: 999rpx;
   padding: 8rpx 26rpx;
 }
@@ -1589,19 +1605,19 @@ export default {
 }
 .cf-item {
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .cf-text {
   display: block;
   font-size: 25rpx;
-  color: #374151;
+  color: #2A3632;
   margin-bottom: 12rpx;
   line-height: 1.4;
 }
 .cf-axis {
   position: relative;
   height: 116rpx;
-  background: #f5f6fa;
+  background: #F6F5F1;
   border-radius: 10rpx;
   overflow: hidden;
 }
@@ -1609,7 +1625,7 @@ export default {
   position: absolute;
   height: 46rpx;
   border-radius: 8rpx;
-  background: #fee2e2;
+  background: #F6DEDA;
   border: 2rpx solid #f87171;
   box-sizing: border-box;
   padding: 4rpx 10rpx;
@@ -1620,17 +1636,17 @@ export default {
   overflow: hidden;
 }
 .cf-block.course {
-  background: #e0e7ff;
-  border-color: #818cf8;
+  background: #DFEAE7;
+  border-color: #759A92;
 }
 .cf-block.sel {
-  border: 4rpx solid #dc2626;
-  background: #fecaca;
+  border: 4rpx solid #A93636;
+  background: #E7BDB6;
   z-index: 2;
 }
 .cf-block.course.sel {
-  background: #c7d2fe;
-  border-color: #4f46e5;
+  background: #CDE0D7;
+  border-color: #225B57;
 }
 .cf-block-t {
   font-size: 22rpx;
@@ -1641,7 +1657,7 @@ export default {
   text-overflow: ellipsis;
 }
 .cf-block.course .cf-block-t {
-  color: #312e81;
+  color: #225B57;
 }
 .cf-block-s {
   font-size: 19rpx;
@@ -1656,32 +1672,32 @@ export default {
 .cf-act {
   font-size: 25rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225B57;
   border-radius: 999rpx;
   padding: 10rpx 32rpx;
 }
 .cf-act.danger {
-  background: #dc2626;
+  background: #A93636;
 }
 .cf-empty {
   padding: 60rpx 0;
   text-align: center;
   font-size: 26rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 
 /* 表单内的实时冲突提示（只提示不阻断） */
 .clash-hint {
   margin: 10rpx 0 4rpx;
   font-size: 24rpx;
-  color: #b91c1c;
-  background: #fef2f2;
+  color: #932F2F;
+  background: #FAEDE9;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   line-height: 1.45;
 }
 .clash-sub {
-  color: #b91c1c;
+  color: #932F2F;
   opacity: 0.65;
   font-size: 21rpx;
 }
@@ -1770,13 +1786,13 @@ export default {
 }
 .label {
   width: 90rpx;
-  color: #6b7280;
+  color: #53645F;
   font-size: 26rpx;
   flex-shrink: 0;
 }
 .picker-val {
   flex: 1;
-  background: #f5f6fa;
+  background: #F6F5F1;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   font-size: 26rpx;
@@ -1789,7 +1805,7 @@ export default {
   justify-content: space-between;
 }
 .pick-wrap .caret {
-  color: #9ca3af;
+  color: #66776D;
   margin-left: 8rpx;
 }
 .cover {
@@ -1802,7 +1818,7 @@ export default {
 }
 .hint-row {
   font-size: 20rpx;
-  color: #b0b5c1;
+  color: #66776D;
   margin: -10rpx 0 16rpx 90rpx;
 }
 .sheet-btns {
@@ -1811,7 +1827,7 @@ export default {
   margin-top: 30rpx;
 }
 .btn-primary {
-  background: #4f46e5;
+  background: #225B57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 14rpx;
@@ -1827,8 +1843,8 @@ export default {
   border: none;
 }
 .btn-plain {
-  background: #f1f2f6;
-  color: #4b5563;
+  background: #E9EDE7;
+  color: #42534C;
   font-size: 31rpx;
   border-radius: 14rpx;
   height: 84rpx;
@@ -1844,4 +1860,82 @@ export default {
 .sheet-btns button {
   flex: 1;
 }
+
+/* Winter paper: visual hierarchy remains separate from all rpx time geometry. */
+.page { padding: 7px 10px calc(86px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.empty { margin: 96px auto 0; max-width: 290px; text-align: center; padding: 28px 18px; }
+.empty-title { color: #1F2926; font-size: 24px; font-weight: 700; }
+.empty-sub { color: #53645F; line-height: 1.65; font-size: 14px; margin-bottom: 10px; }
+.empty .btn-primary { width: 100%; }
+.week-summary { padding: 0 2px; margin-bottom: 7px; }
+.week-caption { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 0; }
+.term-caption { min-width: 0; color: #53645F; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-now { color: #225B57; background: #E8F0EA; border-radius: 4px; font-size: 10px; font-weight: 600; padding: 2px 6px; }
+.week-bar { background: transparent; padding: 0; gap: 5px; margin-bottom: 0; }
+.wk-cur, .wide .wk-cur { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: center; color: #1F2926; }
+.week-title { font-size: 23px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.week-sub { font-size: 11px; font-weight: 400; color: #53645F; }
+.wk-btn, .wide .wk-btn { box-sizing: border-box; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; padding: 0 9px; border: 1px solid #DCE5DD; background: #fff; border-radius: 10px; white-space: nowrap; }
+.tool-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; background: #F6F5F1; box-shadow: 0 -1px 0 #DCE5DD; margin: 0 auto; padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); gap: 8px; max-width: 780px; box-sizing: border-box; flex-wrap: nowrap; }
+.tool-btn, .wide .tool-btn { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; min-height: 44px; padding: 0 6px; font-size: 14px; font-weight: 600; border: 1px solid #DCE5DD; border-radius: 10px; }
+.tool-count { margin-left: 5px; font-size: 11px; padding: 0 5px; border-radius: 5px; background: #E8F0EA; color: #225B57; }
+.tool-btn.primary-tool { flex: 1.65; background: #225B57; border-color: #225B57; color: #fff; }
+.today-card { border-radius: 12px; margin-bottom: 9px; padding: 8px 11px 4px; border: 1px solid #DCE5DD; }
+.today-head { gap: 8px; align-items: flex-end; padding-bottom: 5px; border-bottom: 1px solid #DCE5DD; }
+.today-heading { display: flex; flex-direction: column; gap: 2px; }
+.today-kicker { font-size: 11px; color: #53645F; line-height: 1.25; font-weight: 500; }
+.today-date { font-size: 16px; line-height: 1.2; color: #1F2926; font-weight: 700; }
+.today-stat { font-size: 11px; line-height: 1.5; }
+.today-row { min-height: 28px; box-sizing: border-box; padding: 4px 0; gap: 8px; border-bottom: 1px solid #EDF0EA; }
+.today-row:last-child { border-bottom: none; }
+.today-time { font-size: 11px; line-height: 1.35; color: #53645F; min-width: 72px; font-variant-numeric: tabular-nums; }
+.today-name { font-size: 13px; color: #1F2926; font-weight: 500; }
+.today-loc { color: #53645F; font-size: 11px; }
+.today-tag { font-size: 10px; white-space: nowrap; border-radius: 4px; padding: 2px 5px; }
+.today-empty { padding-top: 8px; color: #53645F; font-size: 12px; }
+.calendar-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 0 2px 5px; }
+.calendar-title { color: #1F2926; font-size: 16px; font-weight: 700; }
+.calendar-range { color: #53645F; font-size: 12px; font-variant-numeric: tabular-nums; }
+.grid-head { border-radius: 12px 12px 0 0; box-shadow: inset 0 0 0 1px #DCE5DD; align-items: stretch; }
+.grid-body { border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 1px #DCE5DD; }
+.col-label { color: #53645F; font-size: 11px; text-align: center; align-self: center; }
+.col-day { padding: 4px 0; gap: 2px; }
+.day-name { color: #53645F; font-size: 11px; line-height: 1.3; }
+.day-date { color: #1F2926; font-size: 14px; font-weight: 600; line-height: 1.1; display: flex; align-items: center; justify-content: center; min-width: 21px; height: 21px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.col-day.is-today .day-name { color: #225B57; font-weight: 600; }
+.col-day.is-today .day-date { color: #fff; background: #225B57; }
+.day-col.weekend { background: #F8F8F4; }
+.day-col.is-today { background: #F0F5ED; }
+.ddl-chip { border-radius: 3px; font-size: 10px; padding: 1px 3px; box-sizing: border-box; max-width: 92%; }
+.slot-no { align-items: center; color: #42534C; font-variant-numeric: tabular-nums; }
+.slot-time { display: flex; align-items: center; gap: 2rpx; color: #53645F; white-space: nowrap; }
+.narrow .col-label, .narrow .col-labels { width: 94rpx; }
+.narrow .slot-label { justify-content: center; }
+.narrow .slot-no { align-items: center; font-size: 21rpx; gap: 0; }
+.narrow .slot-time { display: flex; flex-direction: column; text-align: center; line-height: 1.12; font-size: 18rpx; }
+.narrow .slot-dash { display: none; }
+.narrow .pad-time { font-size: 20rpx; }
+.course { left: 3rpx; right: 3rpx; padding: 8rpx; gap: 3rpx; border-radius: 7rpx; justify-content: flex-start; }
+.course-name { overflow-wrap: anywhere; word-break: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.course-loc, .course-teacher { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.25; }
+.narrow .course { padding: 6rpx 5rpx; justify-content: flex-start; }
+.narrow .course-name { font-size: 22rpx; line-height: 1.15; -webkit-line-clamp: 4; }
+.ev-block { left: 3rpx; right: 3rpx; padding: 6rpx; border-radius: 7rpx; align-items: stretch; }
+.narrow .ev-grid-icon { display: none; }
+.narrow .ev-title { font-size: 22rpx !important; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.narrow .ev-time { font-size: 18rpx !important; line-height: 1.15; overflow-wrap: anywhere; word-break: break-word; }
+.now-tag { border-radius: 4rpx; }
+.sheet { box-sizing: border-box; max-width: 780px; margin: 0 auto; max-height: 86vh; overflow-y: auto; }
+.center-sheet { width: 640rpx; max-width: min(92vw, 500px); }
+.course-sheet-name, .cr-val, .d-val { overflow-wrap: anywhere; word-break: break-word; }
+.course-menu { min-width: 44px; min-height: 44px; padding: 0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.btn-primary, .btn-plain { min-height: 44px; }
+.form-row input, .picker-val { min-height: 38px; box-sizing: border-box; }
+@media (max-width: 360px) {
+  .page { padding-left: 7px; padding-right: 7px; }
+  .wk-btn, .wide .wk-btn { padding: 0 6px; font-size: 11px; }
+  .week-title { font-size: 22px; }
+  .today-card { padding: 8px 9px 4px; }
+}
+
 </style>

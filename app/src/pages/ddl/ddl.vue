@@ -373,23 +373,23 @@ export default {
   border: 2rpx solid transparent;
 }
 .stat.on {
-  border-color: #4f46e5;
+  border-color: #225B57;
 }
 .num {
   font-size: 44rpx;
   font-weight: 700;
-  color: #1f2333;
+  color: #1F2926;
 }
-.num.red { color: #dc2626; }
-.num.yellow { color: #d97706; }
-.num.green { color: #059669; }
+.num.red { color: #A93636; }
+.num.yellow { color: #9B5E31; }
+.num.green { color: #33745E; }
 .lbl {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 .add-btn {
   flex: 1;
-  background: #4f46e5;
+  background: #225B57;
   color: #fff;
   border-radius: 16rpx;
   display: flex;
@@ -406,8 +406,8 @@ export default {
   align-items: center;
   gap: 16rpx;
 }
-.empty-title { font-size: 30rpx; color: #6b7280; }
-.empty-sub { font-size: 24rpx; color: #b0b5c1; }
+.empty-title { font-size: 30rpx; color: #53645F; }
+.empty-sub { font-size: 24rpx; color: #66776D; }
 
 /* DDL 卡片 */
 .card {
@@ -415,13 +415,13 @@ export default {
   border-radius: 16rpx;
   padding: 24rpx;
   margin-bottom: 20rpx;
-  border-left: 8rpx solid #e5e7eb;
+  border-left: 8rpx solid #DCE5DD;
 }
-.ddl-card.red { border-left-color: #dc2626; }
-.ddl-card.yellow { border-left-color: #d97706; }
-.ddl-card.green { border-left-color: #059669; }
-.ddl-card.overdue { border-left-color: #6b7280; opacity: 0.7; }
-.ddl-card.done { border-left-color: #10b981; opacity: 0.6; }
+.ddl-card.red { border-left-color: #A93636; }
+.ddl-card.yellow { border-left-color: #9B5E31; }
+.ddl-card.green { border-left-color: #33745E; }
+.ddl-card.overdue { border-left-color: #53645F; opacity: 0.7; }
+.ddl-card.done { border-left-color: #33745E; opacity: 0.6; }
 
 .ddl-top { display: flex; align-items: flex-start; gap: 16rpx; }
 .badge {
@@ -431,11 +431,11 @@ export default {
   border-radius: 999rpx;
   margin-top: 4rpx;
 }
-.badge.red { color: #fff; background: #dc2626; }
-.badge.yellow { color: #fff; background: #d97706; }
-.badge.green { color: #fff; background: #059669; }
-.badge.overdue { color: #fff; background: #6b7280; }
-.badge.done { color: #fff; background: #10b981; }
+.badge.red { color: #fff; background: #A93636; }
+.badge.yellow { color: #fff; background: #9B5E31; }
+.badge.green { color: #fff; background: #33745E; }
+.badge.overdue { color: #fff; background: #53645F; }
+.badge.done { color: #fff; background: #33745E; }
 
 /* 已完成折叠区 */
 .done-head {
@@ -444,9 +444,9 @@ export default {
   justify-content: space-between;
   padding: 20rpx 8rpx;
   font-size: 26rpx;
-  color: #6b7280;
+  color: #53645F;
 }
-.done-head .arrow { color: #c7cbd6; }
+.done-head .arrow { color: #66776D; }
 
 .ddl-mid {
   flex: 1;
@@ -458,23 +458,23 @@ export default {
 .title { font-size: 30rpx; font-weight: 600; }
 .sub {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
   overflow-wrap: break-word; /* 时间数字串放不下时折行，不滑进右侧按钮底下被挡 */
 }
 .remain { font-size: 24rpx; font-weight: 600; }
-.remain.red, .remain.overdue { color: #dc2626; }
-.remain.yellow { color: #d97706; }
-.remain.green { color: #059669; }
+.remain.red, .remain.overdue { color: #A93636; }
+.remain.yellow { color: #9B5E31; }
+.remain.green { color: #33745E; }
 
 .ddl-ops { flex-shrink: 0; display: flex; gap: 10rpx; align-items: center; }
 .op {
   font-size: 22rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225B57;
+  background: #E8F0EA;
   padding: 8rpx 12rpx;
   border-radius: 999rpx;
 }
-.op.danger { color: #dc2626; background: #fee2e2; }
+.op.danger { color: #A93636; background: #F6DEDA; }
 
 /* 表单 */
 .sheet-mask {
@@ -500,20 +500,20 @@ export default {
   align-items: center;
   gap: 16rpx;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
-.label { width: 120rpx; color: #6b7280; font-size: 28rpx; flex-shrink: 0; }
+.label { width: 120rpx; color: #53645F; font-size: 28rpx; flex-shrink: 0; }
 .form-row input { flex: 1; font-size: 28rpx; min-width: 0; }
-.picker-val { background: #f5f6fa; border-radius: 10rpx; padding: 14rpx 20rpx; font-size: 26rpx; }
+.picker-val { background: #F6F5F1; border-radius: 10rpx; padding: 14rpx 20rpx; font-size: 26rpx; }
 /* 日期/时间 picker 原生输入框遮盖修复：文字自绘 + 透明点击层（同 add 页） */
 .pick-wrap { position: relative; display: flex; align-items: center; justify-content: space-between; }
-.pick-wrap .caret { color: #9ca3af; margin-left: 8rpx; }
+.pick-wrap .caret { color: #66776D; margin-left: 8rpx; }
 .cover { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; }
 .sheet-btns { display: flex; gap: 16rpx; margin-top: 32rpx; }
 .btn-plain {
   flex: 1;
-  background: #f5f6fa;
-  color: #6b7280;
+  background: #F6F5F1;
+  color: #53645F;
   font-size: 31rpx;
   border-radius: 12rpx;
   height: 84rpx;
@@ -525,7 +525,7 @@ export default {
 }
 .btn-primary {
   flex: 2;
-  background: #4f46e5;
+  background: #225B57;
   color: #fff;
   font-size: 31rpx;
   border-radius: 12rpx;
@@ -544,20 +544,20 @@ export default {
   flex: 1;
   text-align: center;
   font-size: 26rpx;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645F;
+  background: #F6F5F1;
   border-radius: 10rpx;
   padding: 14rpx 0;
 }
-.w-chip.on { color: #fff; background: #4f46e5; font-weight: 600; }
+.w-chip.on { color: #fff; background: #225B57; font-weight: 600; }
 .w-chips.lock { opacity: 0.55; }
 
 /* 「?」档位说明按钮 */
 .hint-btn {
   width: 56rpx;
   border-radius: 16rpx;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #E8F0EA;
+  color: #225B57;
   font-size: 30rpx;
   font-weight: 700;
   display: flex;
@@ -569,26 +569,25 @@ export default {
 .sec-title {
   font-size: 28rpx;
   font-weight: 700;
-  color: #b91c1c;
+  color: #932F2F;
   margin: 8rpx 0 16rpx;
   padding-left: 8rpx;
 }
 .ddl-card.exam {
-  border-left-color: #b91c1c;
-  background: linear-gradient(180deg, #fff5f5, #fff);
-  box-shadow: 0 4rpx 14rpx rgba(185, 28, 28, 0.08);
+  border-left-color: #932F2F;
+  background: #fff;
 }
-.badge.exam { color: #fff; background: #b91c1c; }
+.badge.exam { color: #fff; background: #932F2F; }
 
 /* 重要度 */
 .weight { font-size: 20rpx; font-weight: 600; vertical-align: 4rpx; }
-.weight.w1 { color: #8a91a3; }
-.weight.w2 { color: #d97706; }
-.weight.w3 { color: #dc2626; }
+.weight.w1 { color: #53645F; }
+.weight.w2 { color: #9B5E31; }
+.weight.w3 { color: #A93636; }
 .exam-tip {
   font-size: 22rpx;
-  color: #b91c1c;
-  background: #fef2f2;
+  color: #932F2F;
+  background: #FAEDE9;
   border-radius: 10rpx;
   padding: 14rpx 20rpx;
   margin-top: 8rpx;
@@ -616,23 +615,23 @@ export default {
 }
 .help-row {
   font-size: 26rpx;
-  color: #374151;
+  color: #2A3632;
   display: flex;
   align-items: center;
   gap: 14rpx;
   padding: 10rpx 0;
   line-height: 1.5;
 }
-.help-divider { height: 1rpx; background: #f1f2f6; margin: 16rpx 0; }
+.help-divider { height: 1rpx; background: #E9EDE7; margin: 16rpx 0; }
 .dot { width: 18rpx; height: 18rpx; border-radius: 50%; flex-shrink: 0; }
-.dot.red { background: #dc2626; }
-.dot.yellow { background: #d97706; }
-.dot.green { background: #059669; }
+.dot.red { background: #A93636; }
+.dot.yellow { background: #9B5E31; }
+.dot.green { background: #33745E; }
 .help-ok { margin-top: 28rpx; }
 
 /* 前一天提醒条 */
 .remind-bar {
-  background: #fef3c7;
+  background: #F1E5CF;
   border: 2rpx solid #f59e0b;
   color: #92400e;
   border-radius: 16rpx;
@@ -646,7 +645,7 @@ export default {
 /* 考试关键信息：醒目大红框 */
 .exam-box {
   margin-top: 18rpx;
-  background: #fef2f2;
+  background: #FAEDE9;
   border: 3rpx solid #fca5a5;
   border-radius: 14rpx;
   padding: 18rpx 22rpx;
@@ -655,7 +654,7 @@ export default {
   gap: 10rpx;
 }
 .exam-box-row { font-size: 26rpx; color: #7f1d1d; font-weight: 600; }
-.exam-box-val { font-weight: 800; color: #b91c1c; }
+.exam-box-val { font-weight: 800; color: #932F2F; }
 
 /* 完成仪式感 */
 .celebrate-mask {
@@ -678,7 +677,7 @@ export default {
   width: 180rpx;
   height: 180rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, #33745E, #33745E);
   color: #fff;
   font-size: 100rpx;
   font-weight: 700;
@@ -689,7 +688,7 @@ export default {
   animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 .celebrate-title { font-size: 44rpx; font-weight: 800; color: #065f46; animation: fadeup 0.5s 0.15s both; }
-.celebrate-sub { font-size: 26rpx; color: #059669; animation: fadeup 0.5s 0.3s both; }
+.celebrate-sub { font-size: 26rpx; color: #33745E; animation: fadeup 0.5s 0.3s both; }
 .confetti {
   position: absolute;
   top: -100rpx;
@@ -699,11 +698,11 @@ export default {
   animation: fall 1.4s ease-in forwards;
 }
 .confetti.c0 { left: -180rpx; background: #f59e0b; animation-delay: 0s; }
-.confetti.c1 { left: -120rpx; background: #4f46e5; animation-delay: 0.1s; }
+.confetti.c1 { left: -120rpx; background: #225B57; animation-delay: 0.1s; }
 .confetti.c2 { left: -60rpx; background: #ec4899; animation-delay: 0.05s; }
-.confetti.c3 { left: 0rpx; background: #10b981; animation-delay: 0.15s; }
+.confetti.c3 { left: 0rpx; background: #33745E; animation-delay: 0.15s; }
 .confetti.c4 { left: 60rpx; background: #3b82f6; animation-delay: 0.08s; }
-.confetti.c5 { left: 120rpx; background: #ef4444; animation-delay: 0.12s; }
+.confetti.c5 { left: 120rpx; background: #A93636; animation-delay: 0.12s; }
 .confetti.c6 { left: 180rpx; background: #8b5cf6; animation-delay: 0.02s; }
 @keyframes fall {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
@@ -717,4 +716,22 @@ export default {
   0% { transform: translateY(24rpx); opacity: 0; }
   100% { transform: translateY(0); opacity: 1; }
 }
+
+.stat-bar { flex-wrap: wrap; gap: 6px; }
+.stat { min-width: 0; border-radius: 10px; border: 1px solid #DCE5DD; }
+.stat.on { border-color: #225B57; background: #E8F0EA; }
+.num { font-variant-numeric: tabular-nums; }
+.add-btn { min-height: 44px; padding: 0 9px; white-space: nowrap; min-width: 70px; border-radius: 10px; font-size: 13px; }
+.hint-btn { width: 30px; min-height: 44px; border-radius: 10px; font-size: 15px; }
+.card { border-top: 1px solid #DCE5DD; border-right: 1px solid #DCE5DD; border-bottom: 1px solid #DCE5DD; border-radius: 10px; }
+.ddl-card.overdue, .ddl-card.done { opacity: 1; }
+.ddl-top { flex-wrap: wrap; }
+.ddl-mid { flex: 1; }
+.ddl-mid .title { overflow-wrap: anywhere; word-break: break-word; }
+.ddl-ops { width: 100%; justify-content: flex-end; padding-top: 3px; }
+.op { border-radius: 8px; min-height: 38px; min-width: 42px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 5px 9px; font-size: 14px; }
+.badge { border-radius: 5px; }
+.sheet { max-height: 86vh; overflow-y: auto; }
+.btn-primary,.btn-plain { min-height: 44px; }
+
 </style>

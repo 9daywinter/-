@@ -345,13 +345,13 @@ export default {
 .card-sub {
   font-size: 20rpx;
   font-weight: 400;
-  color: #9ca3af;
+  color: #66776D;
   margin-left: 12rpx;
 }
 .btn {
   text-align: center;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: #E8F0EA;
+  color: #225B57;
   font-size: 28rpx;
   font-weight: 600;
   border-radius: 999rpx;
@@ -359,13 +359,13 @@ export default {
   margin-top: 20rpx;
 }
 .btn.primary {
-  background: #4f46e5;
+  background: #225B57;
   color: #fff;
 }
 .btn.danger {
   background: #fff;
-  color: #dc2626;
-  border: 1rpx solid #fecaca;
+  color: #A93636;
+  border: 1rpx solid #E7BDB6;
 }
 
 /* 头部 */
@@ -378,7 +378,7 @@ export default {
   width: 108rpx;
   height: 108rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: #225B57;
   color: #fff;
   font-size: 48rpx;
   font-weight: 600;
@@ -409,7 +409,7 @@ export default {
 }
 .since {
   font-size: 22rpx;
-  color: #b0b5c1;
+  color: #66776D;
   margin-top: 6rpx;
 }
 .nick-editor {
@@ -421,7 +421,7 @@ export default {
 .nick-editor input {
   flex: 1;
   min-width: 0;
-  background: #f5f6fa;
+  background: #F6F5F1;
   border-radius: 10rpx;
   padding: 12rpx 18rpx;
   font-size: 28rpx;
@@ -434,12 +434,12 @@ export default {
   line-height: 62rpx;
   font-size: 24rpx;
   color: #fff;
-  background: #4f46e5;
+  background: #225B57;
   border-radius: 10rpx;
 }
 .mini.ghost {
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645F;
+  background: #F6F5F1;
 }
 .mini::after {
   border: none;
@@ -448,7 +448,7 @@ export default {
 /* 口令 */
 .code-box {
   margin-top: 24rpx;
-  background: #eef2ff;
+  background: #E8F0EA;
   border-radius: 14rpx;
   padding: 20rpx 24rpx;
 }
@@ -459,7 +459,7 @@ export default {
 }
 .code-label {
   font-size: 24rpx;
-  color: #6b7280;
+  color: #53645F;
   flex-shrink: 0;
 }
 .code {
@@ -467,7 +467,7 @@ export default {
   min-width: 0;
   font-size: 30rpx;
   font-weight: 600;
-  color: #4f46e5;
+  color: #225B57;
   word-break: break-all;
 }
 .copy {
@@ -475,14 +475,14 @@ export default {
   color: #fff;
   font-size: 24rpx;
   padding: 10rpx 28rpx;
-  background: #4f46e5;
+  background: #225B57;
   border-radius: 999rpx;
 }
 .code-tip {
   display: block;
   margin-top: 12rpx;
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 
 /* 概览 */
@@ -504,11 +504,11 @@ export default {
 .num {
   font-size: 36rpx;
   font-weight: 700;
-  color: #1f2333;
+  color: #1F2926;
 }
 .lbl {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
 }
 
 /* 管理行 */
@@ -516,31 +516,31 @@ export default {
   display: flex;
   align-items: center;
   padding: 26rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .row:last-child {
   border-bottom: none;
 }
 .label {
   width: 190rpx;
-  color: #374151;
+  color: #2A3632;
   font-size: 28rpx;
   flex-shrink: 0;
 }
 .val {
   flex: 1;
   min-width: 0;
-  color: #6b7280;
+  color: #53645F;
   font-size: 25rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .val.danger {
-  color: #dc2626;
+  color: #A93636;
 }
 .arrow {
-  color: #c7cbd6;
+  color: #66776D;
   font-size: 30rpx;
   flex-shrink: 0;
 }
@@ -551,7 +551,7 @@ export default {
   align-items: center;
   gap: 18rpx;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f1f2f6;
+  border-bottom: 1rpx solid #E9EDE7;
 }
 .ev-row:last-child {
   border-bottom: none;
@@ -576,24 +576,24 @@ export default {
 }
 .ev-sub {
   font-size: 22rpx;
-  color: #8a91a3;
+  color: #53645F;
   overflow-wrap: break-word; /* 时间放不下折行，不裁省略号 */
 }
 .ev-status {
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: #225B57;
+  background: #E8F0EA;
   border-radius: 999rpx;
   padding: 6rpx 16rpx;
   white-space: nowrap;
 }
-.series-tag { font-size: 20rpx; color: #4f46e5; font-weight: 700; }
+.series-tag { font-size: 20rpx; color: #225B57; font-weight: 700; }
 .ev-remark {
   flex-shrink: 0;
   font-size: 22rpx;
   color: #ea580c;
-  background: #fff7ed;
+  background: #F5ECE0;
   border-radius: 999rpx;
   padding: 6rpx 16rpx;
   max-width: 300rpx;
@@ -604,7 +604,7 @@ export default {
 .empty-tip {
   padding: 30rpx 0;
   font-size: 24rpx;
-  color: #b0b5c1;
+  color: #66776D;
   text-align: center;
 }
 
@@ -632,7 +632,7 @@ export default {
 .import-ta {
   width: 100%;
   height: 260rpx;
-  background: #f5f6fa;
+  background: #F6F5F1;
   border-radius: 12rpx;
   padding: 16rpx;
   font-size: 24rpx;
@@ -640,8 +640,8 @@ export default {
 }
 .import-tip {
   font-size: 22rpx;
-  color: #b45309;
-  background: #fef3c7;
+  color: #875026;
+  background: #F1E5CF;
   border-radius: 10rpx;
   padding: 14rpx 18rpx;
   margin-top: 16rpx;
@@ -653,12 +653,25 @@ export default {
 }
 .ghost-btn {
   flex: 1;
-  color: #6b7280;
-  background: #f5f6fa;
+  color: #53645F;
+  background: #F6F5F1;
 }
 .solid-btn {
   flex: 2;
   color: #fff;
-  background: #4f46e5;
+  background: #225B57;
 }
+
+.card { border: 1px solid #DCE5DD; border-radius: 12px; }
+.card-title { font-weight: 700; color: #1F2926; }
+.stats { gap: 0; background: #fff; border: 1px solid #DCE5DD; border-radius: 12px; overflow: hidden; }
+.stat { background: transparent; border-radius: 0; border-right: 1px solid #E9EDE7; }
+.stat:last-child { border-right: none; }
+.num { font-variant-numeric: tabular-nums; color: #225B57; }
+.row { min-height: 46px; box-sizing: border-box; padding: 10px 0; gap: 5px; }
+.row .label { width: auto; flex: 0 0 35%; line-height: 1.45; font-size: 14px; }
+.row .val { white-space: normal; line-height: 1.45; overflow-wrap: anywhere; font-size: 12px; }
+.sheet { max-height: 86vh; overflow-y: auto; box-sizing: border-box; }
+.mini { min-height: 38px; }
+
 </style>
