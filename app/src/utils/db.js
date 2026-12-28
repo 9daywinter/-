@@ -83,6 +83,7 @@ function termOut(t) {
     start_monday: t.start_monday,
     total_weeks: t.total_weeks,
     current_week: currentWeek(t.start_monday, t.total_weeks),
+    teaching_today: currentWeekOn(t, fmtD(new Date())) !== 0,
   };
 }
 function getTerm() {
@@ -93,9 +94,18 @@ function getTerm() {
 
 const COURSE_KEYS = ["name", "teacher", "location", "day_of_week", "start_slot", "end_slot", "weeks", "remark"];
 
+// Historical [] meant "every week"; a schedule edit that removes every occurrence
+// sets no_occurrences explicitly, so cancelling one remaining class cannot resurrect it.
+function weeksInTerm(course, total) {
+  if (course.no_occurrences) return [];
+  const weeks = course.weeks || [];
+  return weeks.length ? weeks.filter((w) => w >= 1 && w <= total)
+    : Array.from({ length: total }, (_, i) => i + 1);
+}
 function listCourses() {
+  const total = (getTerm() || {}).total_weeks || 20;
   return load(K.courses, [])
-    .slice()
+    .map((c) => ({ ...c, weeks: weeksInTerm(c, total) }))
     .sort((a, b) => a.day_of_week - b.day_of_week || a.start_slot - b.start_slot);
 }
 
@@ -192,7 +202,7 @@ function findCourseConflicts(startAt, endAt, term, courses) {
       const eMin = day === last
         ? toDate(endAt).getHours() * 60 + toDate(endAt).getMinutes() : 24 * 60;
       for (const c of courses) {
-        if (c.day_of_week !== (dayStart(day).getDay() || 7) || !(c.weeks || []).includes(week))
+        if (c.day_of_week !== (dayStart(day).getDay() || 7) || !weeksInTerm(c, term.total_weeks).includes(week))
           continue;
         for (let slot = c.start_slot; slot <= Math.min(c.end_slot, SLOT_TIMES.length); slot++) {
           const [t0, t1] = SLOT_TIMES[slot - 1];
@@ -215,11 +225,12 @@ function findCourseConflicts(startAt, endAt, term, courses) {
   return out;
 }
 
-// 教学周（指定某天）：开学前 0，超总周数封顶
+// 用于判断某日是否真的上课，不是课表初始页面的周数（后者可以封顶）。
 function currentWeekOn(term, day) {
   const days = Math.round((dayStart(day) - dayStart(term.start_monday)) / 86400000);
   if (days < 0) return 0;
-  return Math.min(Math.floor(days / 7) + 1, term.total_weeks);
+  const week = Math.floor(days / 7) + 1;
+  return week <= term.total_weeks ? week : 0;
 }
 
 // 时段与已有日程的重叠（排除自身/已取消；精确与仅开始占位，大概/待定不算）
@@ -256,10 +267,7 @@ function listConflicts() {
       series_id: null, multi_day: false,
     };
   };
-  const nextDayOf = (dow) => {
-    const now2 = new Date();
-    return fmtD(new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + ((dow - (now2.getDay() || 7) + 7) % 7)));
-  };
+
 
   const items = [];
   for (const e of events) { // 日程 × 课程
@@ -292,11 +300,14 @@ function listConflicts() {
     for (let j = i + 1; j < courses.length; j++) {
       const a = courses[i], b = courses[j];
       if (a.day_of_week !== b.day_of_week) continue;
-      const wa = new Set(a.weeks || []), wb = new Set(b.weeks || []);
-      if (![...wa].some((w) => wb.has(w))) continue;
+      if (!term) continue;
+      const wb = new Set(weeksInTerm(b, term.total_weeks));
+      const day = weeksInTerm(a, term.total_weeks).filter((w) => wb.has(w))
+        .map((w) => addDays(term.start_monday, (w - 1) * 7 + a.day_of_week - 1))
+        .sort().find((date) => date >= dateOnly(nowStr) && date <= dateOnly(horizon));
+      if (!day) continue;
       const [la, ha] = courseRange(a), [lb, hb] = courseRange(b);
       if (la < hb && lb < ha) {
-        const day = nextDayOf(a.day_of_week);
         items.push({
           kind: "course_course",
           text: `《${a.name}》与《${b.name}》节次重叠（周${a.day_of_week}）`,
@@ -476,6 +487,57 @@ export function exportAll() {
   });
 }
 
+// Validate the entire payload *before* the first storage write. Per-table ids in
+// old SQLite exports may overlap across tables; uniqueness is required within each.
+function validateBackup(data) {
+  const record = v => v !== null && typeof v === "object" && !Array.isArray(v);
+  const int = (n, lo, hi = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= lo && n <= hi;
+  const text = v => typeof v === "string" && v.trim().length > 0;
+  const date = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    && fmtD(dayStart(v)) === v;
+  const datetime = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v)
+    && date(v.slice(0,10)) && Number.isFinite(toDate(v).getTime());
+  const invalid = label => { throw new Error("备份格式错误：" + label + "；原数据未更改"); };
+  if (!record(data) || data.app !== "pintime" || data.version !== 2 ||
+      ![data.courses,data.events,data.ddls].every(Array.isArray)) invalid("不是支持的 v2 备份");
+  if (data.term != null && (!record(data.term) || !date(data.term.start_monday)
+      || dayStart(data.term.start_monday).getDay() !== 1 || !int(data.term.total_weeks,1,30))) invalid("学期");
+  if (data.profile != null && (!record(data.profile) ||
+      (data.profile.nickname != null && typeof data.profile.nickname !== "string"))) invalid("个人资料");
+  let maxId = data.term && int(data.term.id, 1) ? data.term.id : 0;
+  for (const [kind,rows] of [["课程",data.courses],["日程",data.events],["DDL",data.ddls]]) {
+    const seen = new Set();
+    rows.forEach((r,i) => {
+      const label = kind + "第" + (i+1) + "条";
+      if (!record(r) || !int(r.id,1) || seen.has(r.id)) invalid(label + "编号");
+      seen.add(r.id); maxId = Math.max(maxId, r.id);
+      if (kind === "课程") {
+        if (!text(r.name) || !int(r.day_of_week,1,7) || !int(r.start_slot,1,SLOT_TIMES.length)
+            || !int(r.end_slot,r.start_slot,SLOT_TIMES.length) || !Array.isArray(r.weeks)
+            || r.weeks.some(w=>!int(w,1,30))) invalid(label);
+      } else if (kind === "日程") {
+        if (!text(r.title) || !datetime(r.start_at) || !datetime(r.end_at)
+            || toDate(r.end_at) <= toDate(r.start_at)) invalid(label);
+      } else if (!text(r.title) || !datetime(r.due_at) || (r.exam_end && !datetime(r.exam_end))) invalid(label);
+    });
+  }
+  return maxId;
+}
+// Roll back writes already made if the storage adapter momentarily fails.
+function replaceKeys(entries) {
+  const old = entries.map(([k])=>uni.getStorageSync(k));
+  let written=0;
+  try { for (const [k,v] of entries) { save(k,v); written++; } }
+  catch (e) {
+    let restored = true;
+    for (let i=written-1;i>=0;i--) {
+      try { if (old[i] === undefined || old[i] === "") uni.removeStorageSync(entries[i][0]);
+            else save(entries[i][0],old[i]); } catch (_) { restored=false; }
+    }
+    throw new Error(restored ? "写入失败，原数据未更改" : "写入与回滚均失败，请停止操作并保留原备份");
+  }
+}
+
 // 导入 = 整体替换；返回计数。格式不对抛错，不动原数据。
 export function importAll(json) {
   let data;
@@ -484,17 +546,11 @@ export function importAll(json) {
   } catch (e) {
     throw new Error("不是合法的 JSON");
   }
-  if (!data || data.app !== "pintime" || !Array.isArray(data.courses) || !Array.isArray(data.events) || !Array.isArray(data.ddls)) {
-    throw new Error("不是「九日冬のschedule」的备份文件");
-  }
-  save(K.term, data.term || null);
-  save(K.courses, data.courses);
-  save(K.events, data.events);
-  save(K.ddls, data.ddls);
-  if (data.profile) save(K.profile, data.profile);
-  const maxId = [...data.courses, ...data.events, ...data.ddls]
-    .reduce((mx, x) => Math.max(mx, x.id || 0), 0);
-  save(K.seq, maxId);
+  const maxId = validateBackup(data);
+  const entries = [[K.term, data.term || null], [K.courses, data.courses], [K.events, data.events],
+    [K.ddls, data.ddls], [K.seq, maxId]];
+  if (data.profile) entries.push([K.profile, data.profile]);
+  replaceKeys(entries);
   return {
     courses: data.courses.length, events: data.events.length, ddls: data.ddls.length,
   };
@@ -515,13 +571,20 @@ export function importTimetable(json) {
   const total = (getTerm() || {}).total_weeks || data.total_weeks || 20;
   const allWeeks = Array.from({ length: total }, (_, i) => i + 1);
   const cleaned = [];
+  let seq = load(K.seq, 0) || 0;
   for (const c of data.courses) {
-    if (!c || !c.name || !(c.day_of_week >= 1 && c.day_of_week <= 7)) continue;
-    const s = Math.max(1, Math.min(c.start_slot || 1, SLOT_TIMES.length));
-    const e = Math.max(1, Math.min(c.end_slot || 1, SLOT_TIMES.length));
-    const weeks = [...new Set((c.weeks || []).filter((w) => w >= 1 && w <= total))].sort((a, b) => a - b);
+    if (!c || !c.name || !Number.isInteger(c.day_of_week) || c.day_of_week < 1 || c.day_of_week > 7)
+      throw new Error("课表含无效的课程或星期，原课表未更改");
+    const s = Number(c.start_slot), e = Number(c.end_slot);
+    if (!Number.isInteger(s) || !Number.isInteger(e) || s < 1 || e < s || e > SLOT_TIMES.length)
+      throw new Error("课程「" + c.name + "」节次不适用，原课表未更改");
+    if (c.weeks != null && !Array.isArray(c.weeks)) throw new Error("课表周次格式不正确");
+    const specified = c.weeks || [];
+    const weeks = [...new Set(specified.filter((w) => Number.isInteger(w) && w >= 1 && w <= total))].sort((a,b)=>a-b);
+    if (specified.length && !weeks.length)
+      throw new Error("课程「" + c.name + "」的周次均不在当前学期，原课表未更改");
     cleaned.push({
-      id: nextId(),
+      id: ++seq,
       name: String(c.name).slice(0, 60),
       teacher: String(c.teacher || "").slice(0, 30),
       location: String(c.location || "").slice(0, 60),
@@ -533,7 +596,7 @@ export function importTimetable(json) {
     });
   }
   if (!cleaned.length) throw new Error("文件里没有有效课程");
-  save(K.courses, cleaned);
+  replaceKeys([[K.courses, cleaned], [K.seq, seq]]);
   return cleaned.length;
 }
 
@@ -592,6 +655,8 @@ function route(method, path, body) {
     if (!c) throw new Error("课程不存在");
     if (method === "PUT") {
       for (const k of COURSE_KEYS) if (k in body) c[k] = body[k];
+      if ("weeks" in body)
+        c.no_occurrences = body.no_occurrences === true && !body.weeks.length;
       save(K.courses, cs);
       return { ...c };
     }

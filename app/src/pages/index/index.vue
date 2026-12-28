@@ -13,7 +13,7 @@
         <view class="wk-btn" @click="shiftWeek(-1)">‹ 上一周</view>
         <view class="wk-cur" @click="goTerm">
           <text>第 {{ week }} / {{ term.total_weeks }} 周 · 本周 {{ weekCount }} 门课</text>
-          <text v-if="week === term.current_week" class="wk-now">当前</text>
+          <text v-if="term.teaching_today && week === term.current_week" class="wk-now">当前</text>
         </view>
         <view class="wk-btn" @click="shiftWeek(1)">下一周 ›</view>
       </view>
@@ -376,7 +376,7 @@ export default {
     },
     // 现在时刻线的纵坐标：只在看本周、且当前时间落在网格范围内时有效
     nowLineY() {
-      if (this.nowMin < 0 || !this.term || this.week !== this.term.current_week) return null;
+      if (this.nowMin < 0 || !this.term || !this.term.teaching_today || this.week !== this.term.current_week) return null;
       const bottom = hms(SLOT_TIMES[SLOT_COUNT - 1][1]) + this.padBottomMin; // 末节结束 + 底部留白
       if (this.nowMin < this.gridStartMin || this.nowMin > bottom) return null;
       return Math.round(this.minToYrpx(this.nowMin));
@@ -468,7 +468,7 @@ export default {
       const v = { courses: [], ddls: [], sugCount: 0 };
       try {
         const wd = new Date().getDay() || 7;
-        const week = this.term ? this.term.current_week : 0;
+        const week = this.term && this.term.teaching_today ? this.term.current_week : 0;
         v.courses = this.courses
           .filter((c) => c.day_of_week === wd && (c.weeks || []).includes(week))
           .sort((a, b) => a.start_slot - b.start_slot);
@@ -642,7 +642,7 @@ export default {
       let count = 0;
       for (const c of this.courses) {
         const weeks = c.weeks || [];
-        if (weeks.length && !weeks.includes(this.week)) continue; // 空 = 每周都上
+        if (!weeks.includes(this.week)) continue; // 数据层已展开旧记录的「每周」
         if (!rows[c.day_of_week]) rows[c.day_of_week] = [];
         rows[c.day_of_week].push(c);
         count++;
@@ -890,9 +890,10 @@ export default {
     },
     courseWeeksText(c) {
       const w = c.weeks || [];
-      if (!w.length) return "周次未知";
+      if (!w.length) return "本学期无剩余课次";
       if (w.length === this.term.total_weeks) return "每周都上";
-      return `第 ${w[0]}-${w[w.length - 1]} 周`;
+      return "第 " + (w.every((n,i)=>i===0 || n === w[i-1]+1) && w.length > 1
+        ? w[0]+"–"+w[w.length-1] : w.join("、")) + " 周";
     },
     courseMenu() {
       const c = this.courseDetail;
@@ -944,7 +945,7 @@ export default {
       }
       await api.put("/api/courses/" + c.id, {
         ...c,
-        weeks,
+        weeks, no_occurrences: weeks.length === 0,
         remark: this.addMark(c.remark, `第${this.week}周停课`),
       });
       uni.showToast({ title: `第${this.week}周已停课`, icon: "none" });
@@ -988,6 +989,9 @@ export default {
       }
       const mode = this.courseFormMode || "add";
       const weeks = parseWeeks(this.form.weeksText, this.term.total_weeks);
+      if (String(this.form.weeksText || "").trim() && (!weeks.length || weeks.some(w=>w < 1))) {
+        uni.showToast({ title: "请输入学期内的周次", icon: "none" }); return;
+      }
       const body = {
         name: this.form.name.trim(),
         location: this.form.location.trim(),
@@ -1010,7 +1014,7 @@ export default {
           const remain = (src.weeks || []).filter((x) => !fw.includes(x));
           await api.put("/api/courses/" + src.id, {
             ...src,
-            weeks: remain,
+            weeks: remain, no_occurrences: remain.length === 0,
             remark: this.addMark(src.remark, `第${fromTxt}周调出`),
           });
           await api.post("/api/courses", {

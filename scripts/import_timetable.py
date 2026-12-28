@@ -167,7 +167,12 @@ def clean_course(c: dict, total: int) -> dict | None:
         weeks = c.get("weeks") or []
         if isinstance(weeks, str):  # "1-16" 之类
             weeks = [int(x) for x in re.findall(r"\d+", weeks)]
-        weeks = sorted({w for w in weeks if 1 <= w <= total}) or list(range(1, total + 1))
+        explicit = bool(weeks)
+        weeks = sorted({w for w in weeks if 1 <= w <= total})
+        if explicit and not weeks:
+            raise RuntimeError(f"课程「{name}」的周次不在该学期，未生成课表")
+        if not explicit:
+            weeks = list(range(1, total + 1))
         return {
             "name": name[:60],
             "teacher": str(c.get("teacher") or "")[:30],
