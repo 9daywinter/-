@@ -7,10 +7,11 @@
     python scripts/import_timetable.py 学生课表.xlsx [总周数，默认20]
 
 输出 timetable.json：手机打开 App → 主页 → 课表管理 → 从文件导入课表 → 粘贴全文。
-（xlsx 分支需要 openpyxl：pip install openpyxl；docx 无任何依赖）
+（docx/xlsx 均可用 Python 标准库读取；若已有 openpyxl，CLI 会优先使用它。）
 """
 import io
 import json
+import posixpath
 import re
 import sys
 import zipfile
@@ -37,13 +38,21 @@ def parse_timetable_file(data: bytes) -> list[dict]:
     raise ValueError("只支持 .docx / .xlsx 格式")
 
 
-def _parse_docx(data: bytes) -> list[dict]:
-    z = zipfile.ZipFile(io.BytesIO(data))
-    root = ElementTree.fromstring(z.read("word/document.xml"))
+def _docx_tables(data: bytes):
+    """Return each Word table as a grid and its horizontal merges.
+
+    Column spans are kept as blank positions rather than shifting later weekdays.
+    """
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        root = ElementTree.fromstring(z.read("word/document.xml"))
     for tbl in root.iter(W + "tbl"):
-        rows = []
+        rows, merges = [], []
         for tr in tbl.findall(W + "tr"):
-            cells = []
+            before = tr.find(W + "trPr/" + W + "gridBefore")
+            skip = int(before.get(W + "val", "0")) if before is not None else 0
+            if not 0 <= skip <= 100:
+                raise ValueError("Word 表格列偏移异常")
+            cells = [""] * skip
             for tc in tr.findall(W + "tc"):
                 lines = []
                 for p in tc.findall(W + "p"):
@@ -57,8 +66,20 @@ def _parse_docx(data: bytes) -> list[dict]:
                     for seg in text.split("\n"):
                         if seg.strip():
                             lines.append(seg.strip())
-                cells.append("\n".join(lines))
+                content = "\n".join(lines)
+                span_node = tc.find(W + "tcPr/" + W + "gridSpan")
+                span = int(span_node.get(W + "val", "1")) if span_node is not None else 1
+                if not 1 <= span <= 100:
+                    raise ValueError("Word 表格合并列数异常")
+                if span > 1 and content:
+                    merges.append((len(rows), len(cells), len(cells) + span - 1))
+                cells.extend([content] + [""] * (span - 1))
             rows.append(cells)
+        yield rows, merges
+
+
+def _parse_docx(data: bytes) -> list[dict]:
+    for rows, _merges in _docx_tables(data):
         if any("星期一" in str(c or "") for c in (rows[0] if rows else [])) or \
            any("星期一" in str((r[1] if len(r) > 1 else "") or "") for r in rows[:3]):
             return _grid_to_courses(rows)
@@ -69,7 +90,8 @@ def _parse_xlsx(data: bytes) -> list[dict]:
     try:
         import openpyxl
     except ImportError:
-        raise ValueError("xlsx 需要 openpyxl：pip install openpyxl（或改用教务导出的 .docx）")
+        grid, _merges, _sheet, _count = _xlsx_grid(data)
+        return _grid_to_courses(grid)
     import warnings
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -78,6 +100,108 @@ def _parse_xlsx(data: bytes) -> list[dict]:
     grid = [[ws.cell(r, c).value for c in range(1, ws.max_column + 1)]
             for r in range(1, ws.max_row + 1)]
     return _grid_to_courses(grid)
+
+
+# Standard-library XLSX reader for ordinary timetable exports, with no Excel or pip
+# dependency. Read the workbook's active sheet, shared/inline strings, cached
+# values, and merged-column coordinates. Never evaluate formulas.
+X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+
+
+def _xlsx_coord(ref):
+    m = re.fullmatch(r"([A-Z]+)([1-9]\d*)", ref or "")
+    if not m:
+        raise ValueError(f"Excel 单元格坐标无效：{ref}")
+    col = 0
+    for ch in m.group(1):
+        col = col * 26 + ord(ch) - ord("A") + 1
+    row = int(m.group(2))
+    if row > 2000 or col > 100:
+        raise ValueError("Excel 有超过 2000 行或 100 列的内容，不是普通课表；请先裁剪课表")
+    return row - 1, col - 1
+
+
+def _xlsx_text(node):
+    # Include ordinary and rich-text runs; exclude phonetic annotations.
+    if node is None:
+        return ""
+    parts = []
+    for item in node:
+        if item.tag == X + "t":
+            parts.append(item.text or "")
+        elif item.tag == X + "r":
+            parts.extend(t.text or "" for t in item.findall(X + "t"))
+    return "".join(parts)
+
+
+def _xlsx_grid(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        book = ElementTree.fromstring(z.read("xl/workbook.xml"))
+        sheets = book.findall(X + "sheets/" + X + "sheet")
+        if not sheets:
+            raise ValueError("Excel 工作簿没有工作表")
+        view = book.find(X + "bookViews/" + X + "workbookView")
+        active = int(view.get("activeTab", "0")) if view is not None else 0
+        if not 0 <= active < len(sheets):
+            raise ValueError("Excel 当前工作表索引无效")
+        sheet = sheets[active]
+        rel_root = ElementTree.fromstring(z.read("xl/_rels/workbook.xml.rels"))
+        relations = {a.get("Id"): a for a in rel_root.findall(REL + "Relationship")}
+        relation = relations.get(sheet.get(R + "id"))
+        if relation is None or relation.get("TargetMode") == "External":
+            raise ValueError("Excel 当前工作表无法在本地读取")
+        target = relation.get("Target", "")
+        path = posixpath.normpath(target.lstrip("/") if target.startswith("/") else posixpath.join("xl", target))
+        if not path.startswith("xl/worksheets/") or path not in z.namelist():
+            raise ValueError("Excel 当前页不是可读取的普通工作表")
+        shared = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            root = ElementTree.fromstring(z.read("xl/sharedStrings.xml"))
+            shared = [_xlsx_text(si) for si in root.findall(X + "si")]
+        root = ElementTree.fromstring(z.read(path))
+        values = {}
+        for c in root.iter(X + "c"):
+            typ = c.get("t", "n")
+            v = c.find(X + "v")
+            text = v.text if v is not None and v.text is not None else ""
+            if typ == "s" and text:
+                idx = int(text)
+                if not 0 <= idx < len(shared):
+                    raise ValueError("Excel 共享字符串索引无效")
+                text = shared[idx]
+            elif typ == "inlineStr":
+                text = _xlsx_text(c.find(X + "is"))
+            if c.find(X + "f") is not None and not text:
+                text = "[公式没有缓存结果]"
+            if typ == "e":
+                text = "[Excel 单元格错误：" + text + "]"
+            if text:
+                values[_xlsx_coord(c.get("r"))] = text
+        if not values:
+            return [], [], sheet.get("name", "工作表"), len(sheets)
+        height = max(row for row, _ in values) + 1
+        width = max(col for _, col in values) + 1
+        grid = [[""] * width for _ in range(height)]
+        for (row, col), val in values.items():
+            grid[row][col] = val
+        merges = []
+        for cell in root.findall(X + "mergeCells/" + X + "mergeCell"):
+            ref = cell.get("ref", "")
+            if ":" not in ref:
+                continue
+            a, b = ref.split(":", 1)
+            ra, ca = _xlsx_coord(a)
+            _rb, cb = _xlsx_coord(b)
+            if cb > ca and values.get((ra, ca)):
+                merges.append((ra, ca, cb))
+        return grid, merges, sheet.get("name", "工作表"), len(sheets)
+
+
+def make_timetable_payload(courses, total):
+    """One JSON contract shared by the original CLI and visual preview."""
+    return {"app": "pintime", "kind": "timetable", "total_weeks": total, "courses": courses}
 
 
 def _grid_to_courses(rows: list[list]) -> list[dict]:
@@ -205,8 +329,7 @@ def main() -> None:
 
     out = src.parent / "timetable.json"
     out.write_text(json.dumps(
-        {"app": "pintime", "kind": "timetable", "total_weeks": total, "courses": courses},
-        ensure_ascii=False), encoding="utf-8")
+        make_timetable_payload(courses, total), ensure_ascii=False), encoding="utf-8")
 
     print(f"解析出 {len(courses)} 门课：")
     by_day = {}
