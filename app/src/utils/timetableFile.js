@@ -7,14 +7,14 @@
 //   parseDocxXml(xmlText, total = 20)                      word/document.xml 全文 → { courses, rows, skipped }
 //   parseXlsxParts(sheetXml, sharedStringsXml, total = 20) xl/worksheets/sheetN.xml + xl/sharedStrings.xml → 同上
 // courses 元素与 PC 脚本 timetable.json 完全一致：
-//   { name, teacher, location, day_of_week(1-7), start_slot, end_slot(1-14 越界裁剪), weeks(数字数组) }
+//   { name, teacher, location, day_of_week(1-7), start_slot, end_slot（按所选学校节次校验）, weeks(数字数组) }
 // rows = 表头后实际解析的数据行数（首格「第N节」）；skipped = 表头后跳过的行数
 // （"合并展示课程 / 未排具体节次课程"等杂项区、空行）。total = 学期总周数（默认 20
 // 同 PC 脚本）：周次越界裁掉、空周次补满 1..total。
 // 注意：本文件会被 app/scripts/sync-cf.mjs 以 IIFE segment 拼进云函数 CJS（同
-// notice.js 机制），因此不得 import 任何东西——SLOT_COUNT 硬编码 14（与 slots.js 一致）。
+// notice.js 机制），因此不得 import 任何东西。节次上限由所选学校作息在校对/保存阶段校验。
 
-const SLOT_COUNT = 14; // 节次上限，勿 import slots.js（见上），改作息时两处同步改
+
 const WEEK_TITLE = [ // 表头星期标题 → day_of_week（py dict 同序；同格命中多个时后者覆盖）
   ["星期一", 1], ["星期二", 2], ["星期三", 3], ["星期四", 4],
   ["星期五", 5], ["星期六", 6], ["星期日", 7], ["周日", 7],
@@ -312,15 +312,15 @@ function parseDetail(nameLine, detail, day) {
 
 // ============================== 清洗（v1 ai.py _clean_course 原样移植） ==============================
 
-// day 裁到 1-7、节次裁到 1-14（e<s 交换）、周次裁到 1-total 去重排序（空则补满 1..total）
+// day 裁到 1-7、节次最小为1，上限留待页面校验（e<s 交换）、周次裁到 1-total 去重排序（空则补满 1..total）
 function cleanCourse(c, total) {
   if (!c) return null;
   const name = String(c.name || c.course || "").trim();
   if (!name) return null;
   const day = parseInt(c.day_of_week, 10) || 0;
   if (!(day >= 1 && day <= 7)) return null;
-  let s = Math.max(1, Math.min(parseInt(c.start_slot, 10) || 0, SLOT_COUNT));
-  let e = Math.max(1, Math.min(parseInt(c.end_slot, 10) || 0, SLOT_COUNT));
+  let s = Math.max(1, parseInt(c.start_slot, 10) || 0);
+  let e = Math.max(1, parseInt(c.end_slot, 10) || 0);
   if (e < s) {
     const t = s;
     s = e;

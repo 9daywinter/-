@@ -14,6 +14,7 @@
         <view class="wk-cur" @click="goTerm">
           <text>第 {{ week }} / {{ term.total_weeks }} 周 · 本周 {{ weekCount }} 门课</text>
           <text v-if="week === term.current_week" class="wk-now">当前</text>
+          <text class="school-name">{{ term.slot_schedule ? term.slot_schedule.label : "原默认作息" }} ▾</text>
         </view>
         <view class="wk-btn" @click="shiftWeek(1)">下一周 ›</view>
       </view>
@@ -278,14 +279,12 @@
 
 <script>
 import { api, parseWeeks } from "../../utils/api";
-import { DAY_NAMES, DEFAULT_EVENT_ICON, EVENT_ICONS, SLOT_COUNT, SLOT_TIMES, TIME_STATUS, courseColor } from "../../utils/slots";
+import { DAY_NAMES, DEFAULT_EVENT_ICON, EVENT_ICONS, SLOT_COUNT, SLOT_TIMES, schoolScheduleFor, slotTimesFor, TIME_STATUS, courseColor } from "../../utils/slots";
 
 const hms = (t) => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 };
-const SCHOOL_START = () => hms(SLOT_TIMES[0][0]); // 第 1 节开始
-const SCHOOL_END = () => hms(SLOT_TIMES[SLOT_TIMES.length - 1][1]); // 末节结束
 
 export default {
   data() {
@@ -376,7 +375,7 @@ export default {
     // 现在时刻线的纵坐标：只在看本周、且当前时间落在网格范围内时有效
     nowLineY() {
       if (this.nowMin < 0 || !this.term || this.week !== this.term.current_week) return null;
-      const bottom = hms(SLOT_TIMES[SLOT_COUNT - 1][1]) + this.padBottomMin; // 末节结束 + 底部留白
+      const bottom = hms(this.SLOT_TIMES[this.SLOT_COUNT - 1][1]) + this.padBottomMin; // 末节结束 + 底部留白
       if (this.nowMin < this.gridStartMin || this.nowMin > bottom) return null;
       return Math.round(this.minToYrpx(this.nowMin));
     },
@@ -446,6 +445,11 @@ export default {
     async load() {
       try {
         this.term = await api.get("/api/terms");
+        const times = slotTimesFor(this.term);
+        this.SLOT_TIMES = times;
+        this.SLOT_COUNT = times.length;
+        this.slotGaps = times.slice(0,-1).map((t,i) => hms(times[i+1][0]) - hms(t[1]));
+        this.slotRange = times.map((t,i) => `第${i+1}节 ${t[0]}-${t[1]}`);
         this.week = Math.min(Math.max(this.term.current_week, 1), this.term.total_weeks);
       } catch (e) {
         this.term = null;
@@ -483,8 +487,8 @@ export default {
       this.todayView = v;
     },
     courseTimeText(c) {
-      const t0 = SLOT_TIMES[c.start_slot - 1][0];
-      const t1 = SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1];
+      const t0 = this.SLOT_TIMES[c.start_slot - 1][0];
+      const t1 = this.SLOT_TIMES[Math.min(c.end_slot, this.SLOT_TIMES.length) - 1][1];
       return `${t0}-${t1}`;
     },
     async loadConflicts() {
@@ -634,7 +638,7 @@ export default {
       return t && t.length > 5 ? t.slice(0, 5) + "…" : t;
     },
     // 按当前 week 把课程分到 周一~周日（键 1-7），不用 computed：uni-h5 编译后
-    // $options.<computed>[下标] 取不到值，data 下标访问才可靠（同 SLOT_TIMES）
+    // $options.<computed>[下标] 取不到值，data 下标访问才可靠（同 this.SLOT_TIMES）
     applyRows() {
       const rows = {};
       for (let d = 1; d <= 7; d++) rows[d] = [];
@@ -691,8 +695,8 @@ export default {
     //   最晚结束晚于末节 → 底部留白撑到装下
     //   整时线只在留白里每 1 小时画一条——有课区维持每节标注，不叠整时线
     computeGrid() {
-      const s0 = SCHOOL_START();
-      const e0 = SCHOOL_END();
+      const s0 = hms(this.SLOT_TIMES[0][0]);
+      const e0 = hms(this.SLOT_TIMES[this.SLOT_COUNT - 1][1]);
       let minS = Infinity, maxE = -Infinity;
       for (const ev of Object.values(this.eventRows || {}).flat()) {
         // 事件在 _spanDay 这天的可见时段（分钟）：开始日=[开始时刻,24:00)，
@@ -734,17 +738,17 @@ export default {
     // 裁掉（不显示），下午日程也会比对应节次低一格。所以分三段：
     //   顶留白线性 → 课表区按节次边界分段线性（课间压缩、节内精确）→ 底留白线性
     minToYrpx(m) {
-      const s0 = SCHOOL_START();
-      const e0 = SCHOOL_END();
+      const s0 = hms(this.SLOT_TIMES[0][0]);
+      const e0 = hms(this.SLOT_TIMES[this.SLOT_COUNT - 1][1]);
       const H = this.rowH;
       const padTopRpx = (this.padTopMin * H) / 60;
       if (m <= s0) return ((m - this.gridStartMin) / 60) * H;
-      if (m >= e0) return padTopRpx + SLOT_COUNT * H + this.gapTotal() + ((m - e0) / 60) * H;
+      if (m >= e0) return padTopRpx + this.SLOT_COUNT * H + this.gapTotal() + ((m - e0) / 60) * H;
       let i = 0;
-      while (i < SLOT_COUNT - 1 && hms(SLOT_TIMES[i + 1][0]) <= m) i++;
-      const a = hms(SLOT_TIMES[i][0]);
-      const se = hms(SLOT_TIMES[i][1]); // 本节结束
-      const b = i < SLOT_COUNT - 1 ? hms(SLOT_TIMES[i + 1][0]) : e0;
+      while (i < this.SLOT_COUNT - 1 && hms(this.SLOT_TIMES[i + 1][0]) <= m) i++;
+      const a = hms(this.SLOT_TIMES[i][0]);
+      const se = hms(this.SLOT_TIMES[i][1]); // 本节结束
+      const b = i < this.SLOT_COUNT - 1 ? hms(this.SLOT_TIMES[i + 1][0]) : e0;
       if (m <= se) {
         // 节内：线性映射到本节的 rowH
         return padTopRpx + this.gapOffset(i + 1) + (i + (m - a) / Math.max(se - a, 1)) * H;
@@ -755,7 +759,7 @@ export default {
     },
     // 所有间隙空行的总高度（底留白区起算用）
     gapTotal() {
-      return this.gapOffset(SLOT_COUNT + 1);
+      return this.gapOffset(this.SLOT_COUNT + 1);
     },
     timeToY(t) {
       return this.minToYrpx(hms(t));
@@ -865,7 +869,7 @@ export default {
     },
     courseStyle(c) {
       const ROW_H = this.rowH;
-      const firstSlotY = (SCHOOL_START() - this.gridStartMin) / 60 * ROW_H;
+      const firstSlotY = (hms(this.SLOT_TIMES[0][0]) - this.gridStartMin) / 60 * ROW_H;
       const off = this.gapOffset(c.start_slot); // 午休/晚饭空行
       // 跨间隙的课（不太可能，但兜底）：中间的空行也计入高度
       let midGaps = 0;
@@ -1034,6 +1038,7 @@ export default {
 </script>
 
 <style scoped>
+.school-name { display:block; font-size: 20rpx; color:#64748b; text-align:center; }
 .page {
   padding: 16rpx;
   padding-bottom: calc(140rpx + env(safe-area-inset-bottom));

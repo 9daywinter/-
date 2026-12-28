@@ -17,7 +17,7 @@
 //
 // 时间约定与 db-core.js 相同：产出统一 "YYYY-MM-DD HH:mm:ss"；比较必须先转 Date——
 // 存量数据里 due_at 有带秒和不带秒两种（ddl 表单存 "YYYY-MM-DD HH:MM"），字符串比较不可靠。
-import { SLOT_TIMES } from "./slots";
+import { slotTimesFor, validCourseSlots } from "./slots";
 
 const K = {
   term: "db_term",
@@ -68,7 +68,8 @@ const hms = (t) => {
 function weekOn(term, day) {
   const days = Math.round((dayStart(day) - dayStart(term.start_monday)) / 86400000);
   if (days < 0) return 0;
-  return Math.min(Math.floor(days / 7) + 1, term.total_weeks);
+  const week = Math.floor(days / 7) + 1;
+  return week <= term.total_weeks ? week : 0;
 }
 // 倒计时文案（py _remain_text）：<1小时→分钟，<24小时→小时，再上→天+小时
 function remainText(dueAt, now) {
@@ -118,11 +119,13 @@ function mergeIvs(ivs) {
 function dayBusy(term, courses, events, day) {
   const ivs = MEALS.slice();
   if (term) {
+    const SLOT_TIMES = slotTimesFor(term);
     const week = weekOn(term, day);
     if (week >= 1) {
       const dow = dayStart(day).getDay() || 7; // 1=周一…7=周日
       for (const c of courses) {
         if (c.day_of_week !== dow || !(c.weeks || []).includes(week)) continue;
+        if (!validCourseSlots(c, SLOT_TIMES)) continue;
         ivs.push([
           hms(SLOT_TIMES[c.start_slot - 1][0]),
           hms(SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1]),

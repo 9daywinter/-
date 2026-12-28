@@ -4,7 +4,7 @@
 //
 // 时间格式约定：统一 "YYYY-MM-DD HH:mm:ss"（与后端 pydantic 序列化等价，
 // 前端已有代码按 slice(0,10)/slice(11,16)/replace(" ","T") 解析，两种格式都兼容）。
-import { SLOT_TIMES } from "./slots";
+import { makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validateSlotTimes, validCourseSlots, requireCourseSlots } from "./slots";
 import { looksLikeNotice, parseNotice, resolveEventTime } from "./notice";
 import { handleSuggestionRoute } from "./suggest";
 import { parseDocxXml, parseXlsxParts } from "./timetableFile";
@@ -79,9 +79,9 @@ const hms = (t) => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 };
-const courseRange = (c) => [
-  hms(SLOT_TIMES[c.start_slot - 1][0]),
-  hms(SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1]),
+const courseRange = (c, term) => [
+  hms(slotTimesFor(term)[c.start_slot - 1][0]),
+  hms(slotTimesFor(term)[c.end_slot - 1][1]),
 ];
 
 // ---------- 学期 ----------
@@ -92,6 +92,7 @@ function termOut(t) {
     name: t.name,
     start_monday: t.start_monday,
     total_weeks: t.total_weeks,
+    slot_schedule: schoolScheduleFor(t),
     current_week: currentWeek(t.start_monday, t.total_weeks),
   };
 }
@@ -191,6 +192,7 @@ function findCourseConflicts(startAt, endAt, term, courses) {
   if (!term) return [];
   courses = courses || load(K.courses, []);
   if (!courses.length) return [];
+  const SLOT_TIMES = slotTimesFor(term);
   const out = [];
   let day = dateOnly(startAt);
   const last = dateOnly(endAt);
@@ -204,6 +206,7 @@ function findCourseConflicts(startAt, endAt, term, courses) {
       for (const c of courses) {
         if (c.day_of_week !== (dayStart(day).getDay() || 7) || !(c.weeks || []).includes(week))
           continue;
+        if (!validCourseSlots(c, SLOT_TIMES)) continue;
         for (let slot = c.start_slot; slot <= Math.min(c.end_slot, SLOT_TIMES.length); slot++) {
           const [t0, t1] = SLOT_TIMES[slot - 1];
           const a = hms(t0), b = hms(t1);
@@ -225,11 +228,12 @@ function findCourseConflicts(startAt, endAt, term, courses) {
   return out;
 }
 
-// 教学周（指定某天）：开学前 0，超总周数封顶
+// 教学周（指定某天）：学期外为0，避免末周课程在假期重复
 function currentWeekOn(term, day) {
   const days = Math.round((dayStart(day) - dayStart(term.start_monday)) / 86400000);
   if (days < 0) return 0;
-  return Math.min(Math.floor(days / 7) + 1, term.total_weeks);
+  const week = Math.floor(days / 7) + 1;
+  return week <= term.total_weeks ? week : 0;
 }
 
 // 时段与已有日程的重叠（排除自身/已取消；精确与仅开始占位，大概/待定不算）
@@ -257,6 +261,7 @@ function listConflicts() {
     start_at: isoMin(toDate(e.start_at)), end_at: isoMin(toDate(e.end_at)),
     series_id: e.series_id, multi_day: dateOnly(e.start_at) !== dateOnly(e.end_at),
   });
+  const SLOT_TIMES = slotTimesFor(term);
   const courseItem = (c, day) => {
     const t0 = SLOT_TIMES[c.start_slot - 1][0];
     const t1 = SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1];
@@ -301,10 +306,10 @@ function listConflicts() {
   for (let i = 0; i < courses.length; i++) { // 课程 × 课程（手动录入错位常见）
     for (let j = i + 1; j < courses.length; j++) {
       const a = courses[i], b = courses[j];
-      if (a.day_of_week !== b.day_of_week) continue;
+      if (a.day_of_week !== b.day_of_week || !validCourseSlots(a, SLOT_TIMES) || !validCourseSlots(b, SLOT_TIMES)) continue;
       const wa = new Set(a.weeks || []), wb = new Set(b.weeks || []);
       if (![...wa].some((w) => wb.has(w))) continue;
-      const [la, ha] = courseRange(a), [lb, hb] = courseRange(b);
+      const [la, ha] = courseRange(a, term), [lb, hb] = courseRange(b, term);
       if (la < hb && lb < ha) {
         const day = nextDayOf(a.day_of_week);
         items.push({
@@ -506,6 +511,11 @@ export function importAll(json) {
   if (!data || data.app !== "pintime" || !Array.isArray(data.courses) || !Array.isArray(data.events) || !Array.isArray(data.ddls)) {
     throw new Error("不是「无闲日程表」的备份文件");
   }
+  if ([...data.courses, ...data.events, ...data.ddls].some((x) => !x || typeof x !== "object" || Array.isArray(x))) throw new Error("备份中有无效记录，未恢复任何数据");
+  if (data.term && data.term.slot_schedule) {
+    validateSlotTimes(data.term.slot_schedule.times);
+    for (const c of data.courses) requireCourseSlots(c, slotTimesFor(data.term));
+  }
   save(K.term, data.term || null);
   save(K.courses, data.courses);
   save(K.events, data.events);
@@ -534,10 +544,14 @@ export function importTimetable(json) {
   const total = (getTerm() || {}).total_weeks || data.total_weeks || 20;
   const allWeeks = Array.from({ length: total }, (_, i) => i + 1);
   const cleaned = [];
+  const times = slotTimesFor(getTerm());
+  for (const c of data.courses) {
+    if (c && c.name && c.day_of_week >= 1 && c.day_of_week <= 7) requireCourseSlots(c, times);
+  }
   for (const c of data.courses) {
     if (!c || !c.name || !(c.day_of_week >= 1 && c.day_of_week <= 7)) continue;
-    const s = Math.max(1, Math.min(c.start_slot || 1, SLOT_TIMES.length));
-    const e = Math.max(1, Math.min(c.end_slot || 1, SLOT_TIMES.length));
+    const s = Number(c.start_slot);
+    const e = Number(c.end_slot);
     const weeks = [...new Set((c.weeks || []).filter((w) => w >= 1 && w <= total))].sort((a, b) => a - b);
     cleaned.push({
       id: nextId(),
@@ -641,7 +655,14 @@ function route(method, path, body) {
     // 开学日期必须是周一：填了周中任意一天，自动对齐到那一周的周一
     const d = dayStart(body.start_monday);
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const t = getTerm() || { id: nextId() };
+    // Copy before validation: failed selection must not mutate existing stored term.
+    const oldTerm = getTerm();
+    const slotSchedule = body.slot_schedule
+      ? makeSchoolSchedule(body.slot_schedule.id, body.slot_schedule.times)
+      : schoolScheduleFor(oldTerm);
+    for (const c of listCourses()) requireCourseSlots(c, slotSchedule.times);
+    const t = { ...(oldTerm || { id: nextId() }) };
+    t.slot_schedule = slotSchedule;
     t.name = body.name || "本学期";
     t.start_monday = fmtD(d);
     t.total_weeks = Math.max(1, Math.min(30, body.total_weeks || 20));
@@ -652,11 +673,12 @@ function route(method, path, body) {
   if (method === "GET" && path === "/api/courses") return listCourses();
   if (method === "POST" && path === "/api/courses") {
     if (!getTerm()) throw new Error("请先设置学期");
+    requireCourseSlots(body, slotTimesFor(getTerm()));
     const c = { id: nextId() };
     for (const k of COURSE_KEYS) c[k] = body[k] ?? (k === "weeks" ? [] : "");
     c.day_of_week = body.day_of_week;
-    c.start_slot = body.start_slot;
-    c.end_slot = body.end_slot;
+    c.start_slot = Number(body.start_slot);
+    c.end_slot = Number(body.end_slot);
     const cs = load(K.courses, []);
     cs.push(c);
     save(K.courses, cs);
@@ -667,7 +689,9 @@ function route(method, path, body) {
     const c = get(cs, Number(m[1]));
     if (!c) throw new Error("课程不存在");
     if (method === "PUT") {
+      requireCourseSlots({ ...c, ...body }, slotTimesFor(getTerm()));
       for (const k of COURSE_KEYS) if (k in body) c[k] = body[k];
+      c.start_slot = Number(c.start_slot); c.end_slot = Number(c.end_slot);
       save(K.courses, cs);
       return { ...c };
     }
@@ -792,9 +816,11 @@ function route(method, path, body) {
     if (!getTerm()) throw new Error("请先设置学期");
     if (!Array.isArray(body.courses) || !body.courses.length) throw new Error("没有可导入的课程");
     const cs = load(K.courses, []);
+    for (const b of body.courses) requireCourseSlots(b, slotTimesFor(getTerm()));
     for (const b of body.courses) {
       const c = { id: nextId() };
       for (const k of COURSE_KEYS) c[k] = b[k] ?? (k === "weeks" ? [] : "");
+      c.start_slot = Number(c.start_slot); c.end_slot = Number(c.end_slot);
       cs.push(c);
     }
     save(K.courses, cs);

@@ -1,0 +1,1 @@
+﻿{"app": "pintime", "kind": "timetable", "total_weeks": 20, "courses": [{"name": "试验课", "teacher": "示例教师", "location": "A101", "weeks": [1, 3, 5], "day_of_week": 1, "start_slot": 1, "end_slot": 2}]}

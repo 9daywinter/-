@@ -59,7 +59,8 @@ function daysBetween(a, b) {
 function currentWeekOn(term, dayStr) {
   const days = daysBetween(term.start_monday, dayStr);
   if (days < 0) return 0;
-  return Math.min(Math.floor(days / 7) + 1, term.total_weeks);
+  const week = Math.floor(days / 7) + 1;
+  return week <= term.total_weeks ? week : 0;
 }
 // "HH:mm" → 分钟数（_hms）
 const hms = (t) => {
@@ -141,12 +142,15 @@ function myBatchStatus(g, openid, b) {
 // 课程节次区间：教学周命中才返回（groups.py 的课程部分）[{lo, hi, name}]
 function courseIntervals(term, courses, dayStr, SLOT_TIMES) {
   if (!term) return [];
+  // Each group member uses that member’s saved term timetable, not the viewer’s.
+  SLOT_TIMES = (term.slot_schedule && term.slot_schedule.times) || SLOT_TIMES;
   const week = currentWeekOn(term, dayStr);
   if (week < 1) return [];
   const dow = isoWeekday(dayStr);
   const out = [];
   for (const c of courses || []) {
     if (c.day_of_week !== dow || !(c.weeks || []).includes(week)) continue;
+    if (!SLOT_TIMES[c.start_slot - 1] || !SLOT_TIMES[c.end_slot - 1]) continue;
     out.push({
       lo: hms(SLOT_TIMES[c.start_slot - 1][0]),
       hi: hms(SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1]),

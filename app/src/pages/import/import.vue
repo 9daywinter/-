@@ -44,7 +44,7 @@
     </block>
 
     <!-- 文本模式 -->
-    <block v-else>
+    <block v-if="mode === 'text'">
       <textarea
         v-model="pasted"
         class="ta"
@@ -76,12 +76,12 @@
           <picker :range="dayRange" :value="r.day_of_week - 1" @change="(e) => (r.day_of_week = e.detail.value + 1)">
             <view class="mini-val">周{{ DAY_NAMES[r.day_of_week - 1] }} ▾</view>
           </picker>
-          <picker :range="slotRange" :value="r.start_slot - 1" @change="(e) => (r.start_slot = +e.detail.value + 1)">
-            <view class="mini-val">第{{ r.start_slot }}节 ▾</view>
+          <picker :range="slotRange" :value="r.start_slot > slotRange.length || r.start_slot < 1 ? 0 : r.start_slot - 1" @change="(e) => (r.start_slot = +e.detail.value + 1)">
+            <view class="mini-val">{{ slotRange[r.start_slot - 1] || ("第" + r.start_slot + "节（超出）") }} ▾</view>
           </picker>
           <text class="to">至</text>
-          <picker :range="slotRange" :value="r.end_slot - 1" @change="(e) => (r.end_slot = +e.detail.value + 1)">
-            <view class="mini-val">第{{ r.end_slot }}节 ▾</view>
+          <picker :range="slotRange" :value="r.end_slot > slotRange.length || r.end_slot < 1 ? 0 : r.end_slot - 1" @change="(e) => (r.end_slot = +e.detail.value + 1)">
+            <view class="mini-val">{{ slotRange[r.end_slot - 1] || ("第" + r.end_slot + "节（超出）") }} ▾</view>
           </picker>
         </view>
         <view class="row-bot">
@@ -100,7 +100,7 @@
 
 <script>
 import { api, parseWeeks } from "../../utils/api";
-import { DAY_NAMES, SLOT_TIMES } from "../../utils/slots";
+import { DAY_NAMES, SLOT_TIMES, slotTimesFor, validCourseSlots } from "../../utils/slots";
 
 export default {
   data() {
@@ -108,6 +108,11 @@ export default {
       mode: "file",
       fileName: "",
       fileBase64: "",
+      // #ifdef MP-WEIXIN
+      mpKind: "",
+      mpXml: "",
+      mpStrings: "",
+      // #endif
       imgSrc: "",
       imgBase64: "",
       pasted: "",
@@ -116,6 +121,7 @@ export default {
       busy: false,
       DAY_NAMES,
       dayRange: DAY_NAMES.map((d) => "周" + d),
+      schoolTimes: SLOT_TIMES,
       slotRange: SLOT_TIMES.map((t, i) => `第${i + 1}节 ${t[0]}`),
     };
   },
@@ -126,6 +132,14 @@ export default {
     checkedCount() {
       return this.rows.filter((r) => r.checked).length;
     },
+  },
+  async onShow() {
+    try {
+      this.schoolTimes = slotTimesFor(await api.get("/api/terms"));
+      this.slotRange = this.schoolTimes.map((t,i) => `第${i+1}节 ${t[0]}-${t[1]}`);
+    } catch (e) {
+      // 未设学期仍可预览，保存走学期与节次的服务端校验。
+    }
   },
   methods: {
     pickFile() {
@@ -155,60 +169,57 @@ export default {
       input.click();
       // #endif
       // #ifdef MP-WEIXIN
+      if (this.busy) return;
+      this.busy = true;
       // 小程序：从微信聊天里选文件（先把教务文件发给"文件传输助手"），
       // 本地解压抽 XML，解析走规则引擎（parse-timetable-file 本地直跑）
       wx.chooseMessageFile({
         count: 1,
         type: "file",
         extension: ["docx", "xlsx", "json"],
-        success: (r) => {
+        success: async (r) => {
           const f = r.tempFiles && r.tempFiles[0];
-          if (!f) return;
-          const name = f.name || "课表文件";
-          if (/\.json$/i.test(name)) {
-            // PC 脚本产物：直接走文本通道
-            uni.getFileSystemManager().readFile({
-              path: f.path,
-              encoding: "utf8",
-              success: (rr) => {
-                this.pasted = String(rr.data || "");
-                uni.showToast({ title: "已读入，点「解析文本」", icon: "none" });
-              },
-            });
-            return;
-          }
-          this.busy = true;
-          // 小程序 FileSystemManager.unzip 有兼容 bug（真机也 parameter error），
-          // 改走云端解压：文件读 base64 → 云函数 adm-zip → XML 回来
-          const fs = uni.getFileSystemManager();
-          fs.readFile({
-            path: f.path,
-            encoding: "base64",
-            success: async (rr) => {
+          if (!f) { this.busy = false; return; }
+          this.fileName = this.mpKind = this.mpXml = this.mpStrings = "";
+          this.rows = [];
+          try {
+            if (!f.path) throw new Error("选取失败：未返回文件路径");
+            const name = f.name || "";
+            const fs = wx.getFileSystemManager();
+            if (/\.json$/i.test(name)) {
+              this.pasted = "";
+              this.mode = "text";
+              const rr = await new Promise((success, fail) => fs.readFile({
+                filePath: f.path, encoding: "utf8", success, fail,
+              }));
+              this.pasted = String(rr.data || "").replace(/^\uFEFF/, "");
+              uni.showToast({ title: "已读入，点「解析文本」", icon: "none" });
+            } else if (/\.(docx|xlsx)$/i.test(name)) {
+              // 只在本机解压；先读出 XML 再移除本次独占的临时目录。
+              const out = `${wx.env.USER_DATA_PATH}/tt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+              fs.mkdirSync(out);
               try {
-                const isDocx = /\.docx$/i.test(name);
-                const paths = isDocx
-                  ? ["word/document.xml"]
-                  : ["xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml", "xl/sharedStrings.xml"];
-                const res = await uni.cloud.callFunction({
-                  name: "api",
-                  data: { method: "POST", path: "/api/unzip-file", body: { file_base64: rr.data, paths } },
-                });
-                const r = res && res.result;
-                if (!r || !r.ok) throw new Error((r && r.error) || "云端解压失败");
-                this.mpKind = isDocx ? "docx" : "xlsx";
-                this.mpXml = isDocx ? r.data.files["word/document.xml"] : (r.data.files["xl/worksheets/sheet1.xml"] || r.data.files["xl/worksheets/sheet2.xml"]);
-                this.mpStrings = isDocx ? undefined : r.data.files["xl/sharedStrings.xml"] || "";
-                this.fileName = name;
-                this.busy = false;
-                uni.showToast({ title: "文件就绪，点「解析文件」", icon: "none" });
-              } catch (e) {
-                this.busy = false;
-                uni.showToast({ title: e.message, icon: "none", duration: 4000 });
+                await new Promise((success, fail) => fs.unzip({
+                  zipFilePath: f.path, targetPath: out, success, fail,
+                }));
+                this.readTimetableXml(fs, out, name);
+              } finally {
+                try { fs.rmdirSync(out, true); } catch (_) { /* 尽力清理 */ }
               }
-            },
-            fail: (err) => { this.busy = false; uni.showToast({ title: "读取:" + ((err && err.errMsg) || "未知"), icon: "none", duration: 4000 }); },
-          });
+            } else {
+              throw new Error("请选择 .docx、.xlsx 或课表 .json 文件");
+            }
+          } catch (e) {
+            uni.showModal({ title: "文件读取失败", content: e.errMsg || e.message || "请重新选择文件", showCancel: false });
+          } finally {
+            this.busy = false;
+          }
+        },
+        fail: (e) => {
+          this.busy = false;
+          if (!/cancel/i.test(e.errMsg || "")) {
+            uni.showToast({ title: e.errMsg || "选择文件失败", icon: "none" });
+          }
         },
       });
       // #endif
@@ -242,20 +253,19 @@ export default {
       };
       if (/\.docx$/i.test(name)) {
         const xml = read("word/document.xml");
-        if (!xml) { this.busy = false; uni.showToast({ title: "不是有效的 docx", icon: "none" }); return; }
+        if (!xml) throw new Error("读取失败：缺少或无法读取 Word 文档正文");
         this.mpKind = "docx";
         this.mpXml = xml;
       } else {
         let sheet = read("xl/worksheets/sheet1.xml") || read("xl/worksheets/sheet2.xml");
         const strings = read("xl/sharedStrings.xml");
-        if (!sheet) { this.busy = false; uni.showToast({ title: "不是有效的 xlsx", icon: "none" }); return; }
+        if (!sheet) throw new Error("读取失败：找不到可读取的 Excel 工作表（sheet1 或 sheet2）");
         this.mpKind = "xlsx";
         this.mpXml = sheet;
         this.mpStrings = strings;
       }
       this.fileName = name;
-      this.busy = false;
-      uni.showToast({ title: "文件就绪，点「解析文件」", icon: "none" });
+      uni.showToast({ title: "文件就绪，点「解析课表」", icon: "none" });
     },
     // #endif
     async parseFile() {
@@ -362,7 +372,7 @@ export default {
         day_of_week: c.day_of_week,
         start_slot: c.start_slot,
         end_slot: c.end_slot,
-        weeksText: c.weeks && c.weeks.length ? String(c.weeks[0]) + (c.weeks.length > 1 ? "-" + c.weeks[c.weeks.length - 1] : "") : "",
+        weeksText: (c.weeks || []).join(","), // 保留单双周 / 跳周，不把首尾之间的周次全补上
       }));
       if (!this.rows.length) uni.showToast({ title: "没解析出课程，检查下格式", icon: "none" });
     },
@@ -387,6 +397,11 @@ export default {
       const picked = this.rows.filter((r) => r.checked);
       if (!picked.length) {
         uni.showToast({ title: "至少选一门", icon: "none" });
+        return;
+      }
+      const invalid = picked.find((r) => !validCourseSlots(r, this.schoolTimes));
+      if (invalid) {
+        uni.showModal({ title: "请校对节次", content: `「${invalid.name}」的节次超出当前作息或顺序错误，请修正或取消勾选。`, showCancel: false });
         return;
       }
       const total = 30; // 后端会按学期 total_weeks 再清洗

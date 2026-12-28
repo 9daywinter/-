@@ -29,7 +29,7 @@ exports.main = async (event) => {
   try {
     const found = await db.collection(COL).where({ _openid: OPENID }).limit(1).get();
     doc = (found.data && found.data[0]) || null;
-  } catch (e) { /* 读失败按空数据继续，返回层会带错误 */ }
+  } catch (e) { return { ok: false, error: "读取个人数据失败，未修改任何设置，请重试" }; }
   const store = doc && doc.store ? { ...doc.store } : {};
   bindStorage({
     get: (k) => store[k],
@@ -99,14 +99,15 @@ exports.main = async (event) => {
     out = e instanceof Error ? e.message : String(e);
   }
 
-  // 写回（整份 store 落库；失败不影响本次结果，下次调用重放）
+  if (!ok) return { ok: false, error: out };
+  // 写回（整份 store 落库）：失败必须让用户知道，不能显示保存成功。
   try {
     if (doc) {
       await db.collection(COL).doc(doc._id).update({ data: { store, updated_at: Date.now() } });
     } else {
       await db.collection(COL).add({ data: { _openid: OPENID, store, updated_at: Date.now() } });
     }
-  } catch (e) { /* 静默：个人规模下可接受 */ }
+  } catch (e) { return { ok: false, error: "保存失败，请重试" }; }
 
   return ok ? { ok: true, data: out } : { ok: false, error: out };
 };

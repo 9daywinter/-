@@ -2,22 +2,80 @@
 "use strict";
 const __slots = (function () {
 // 默认节次时刻表（每校作息不同，正式版做成可配置；14 节制覆盖早晚全时段）
+// 2026-11-16 按用户教务系统实际时间修正
 const SLOT_TIMES = [
   ["08:00", "08:45"], // 1
-  ["08:55", "09:40"], // 2
-  ["10:00", "10:45"], // 3
-  ["10:55", "11:40"], // 4
-  ["11:50", "12:35"], // 5
-  ["14:00", "14:45"], // 6
-  ["14:55", "15:40"], // 7
-  ["15:50", "16:35"], // 8
-  ["16:45", "17:30"], // 9
-  ["17:40", "18:25"], // 10
-  ["19:00", "19:45"], // 11
-  ["19:55", "20:40"], // 12
-  ["20:50", "21:35"], // 13
-  ["21:45", "22:30"], // 14
+  ["08:50", "09:35"], // 2
+  ["09:50", "10:35"], // 3
+  ["10:40", "11:25"], // 4
+  ["11:30", "12:15"], // 5
+  ["13:30", "14:15"], // 6
+  ["14:20", "15:05"], // 7
+  ["15:20", "16:05"], // 8
+  ["16:10", "16:55"], // 9
+  ["17:00", "17:45"], // 10
+  ["18:30", "19:15"], // 11
+  ["19:20", "20:05"], // 12
+  ["20:10", "20:55"], // 13
+  ["21:00", "21:45"], // 14
 ];
+
+// 官方公布节次表（按小节编号），仅作为选用模板，不自动替换已保存作息。
+// 每份表独立保存起止时间，模板变化不影响已经选过的学期。
+const SCHOOL_SCHEDULES = [
+  { id: "default", label: "原默认作息（14节）", source_title: "原项目配置", source_url: "", times: SLOT_TIMES },
+  {"id":"pku","label":"北京大学 · 校本部／医学部","source_title":"2026–2027学年校历","source_url":"https://www.pku.edu.cn/detail/3377.html","checked_on":"2026-12-28","times":[["08:00","08:50"],["09:00","09:50"],["10:10","11:00"],["11:10","12:00"],["13:00","13:50"],["14:00","14:50"],["15:10","16:00"],["16:10","17:00"],["17:10","18:00"],["18:40","19:30"],["19:40","20:30"],["20:40","21:30"]]},
+  {"id":"pku-shenzhen","label":"北京大学 · 深圳研究生院","source_title":"2026–2027学年校历","source_url":"https://www.pku.edu.cn/detail/3377.html","checked_on":"2026-12-28","times":[["08:00","08:50"],["09:00","09:50"],["10:10","11:00"],["11:10","12:00"],["13:30","14:20"],["14:30","15:20"],["15:40","16:30"],["16:40","17:30"],["18:30","19:20"],["19:30","20:20"],["20:30","21:20"]]},
+  {"id":"bjut-ple","label":"北京工业大学 · 平乐园校区","source_title":"教务处上课时间表","source_url":"https://undergrad.bjut.edu.cn/jxyx/sksj.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:55","10:40"],["10:45","11:30"],["13:30","14:15"],["14:20","15:05"],["15:25","16:10"],["16:15","17:00"],["18:00","18:45"],["18:50","19:35"],["19:55","20:40"],["20:45","21:30"]]},
+  {"id":"bjut-tz","label":"北京工业大学 · 通州校区","source_title":"教务处上课时间表","source_url":"https://undergrad.bjut.edu.cn/jxyx/sksj.htm","checked_on":"2026-12-28","times":[["08:30","09:15"],["09:20","10:05"],["10:25","11:10"],["11:15","12:00"],["13:30","14:15"],["14:20","15:05"],["15:25","16:10"],["16:15","17:00"],["18:00","18:45"],["18:50","19:35"],["19:45","20:30"],["20:35","21:20"]]},
+  {"id":"bit","label":"北京理工大学","source_title":"2026–2027学年教学日历，2026年4月印发","source_url":"https://jwb.bit.edu.cn/old/docs/2026-04/ed48198b59c445ed96a6a3c8f0f7f8ad.pdf","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:55","10:40"],["10:45","11:30"],["11:35","12:20"],["13:20","14:05"],["14:10","14:55"],["15:15","16:00"],["16:05","16:50"],["16:55","17:40"],["18:30","19:15"],["19:20","20:05"],["20:10","20:55"]]},
+  {"id":"bfsu","label":"北京外国语大学","source_title":"2023年秋季学期起施行","source_url":"https://jwc.bfsu.edu.cn/info/1048/3761.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["10:00","10:45"],["10:50","11:35"],["13:30","14:15"],["14:20","15:05"],["15:30","16:15"],["16:20","17:05"],["17:30","18:15"],["18:20","19:05"],["19:30","20:15"],["20:20","21:05"]]},
+  {"id":"bucea","label":"北京建筑大学 · 13节公开表","source_title":"教务处网页查验13小节（含第5节11:35–12:20）；另有12节资料，使用前须核对","source_url":"https://jwc.bucea.edu.cn/zyxz/sksj/index.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:55","10:40"],["10:45","11:30"],["11:35","12:20"],["13:30","14:15"],["14:20","15:05"],["15:15","16:00"],["16:10","16:55"],["17:00","17:45"],["18:30","19:15"],["19:20","20:05"],["20:10","20:55"]]},
+  {"id":"btbu","label":"北京工商大学","source_title":"学校办公室作息时间表，2023年2月20日起","source_url":"https://www.btbu.edu.cn/xysh/fwxx1/zxsjb1/066691a8ccc84121b1a512460e3ec7ac.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:50","10:35"],["10:40","11:25"],["11:30","12:15"],["13:40","14:25"],["14:30","15:15"],["15:30","16:15"],["16:20","17:05"],["17:10","17:55"],["18:45","19:30"],["19:35","20:20"],["20:25","21:10"]]},
+  {"id":"buct-engineering","label":"北京化工大学 · 侯德榜工程师学院公布表","source_title":"学院网站作息时间表，适用范围请核对","source_url":"https://gcsxy.buct.edu.cn/896/list.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:50","10:35"],["10:45","11:30"],["11:35","12:20"],["13:00","13:45"],["13:50","14:35"],["14:45","15:30"],["15:40","16:25"],["16:30","17:15"],["18:00","18:45"],["18:50","19:35"],["19:40","20:25"]]},
+  {"id":"bnu","label":"北京师范大学 · 北京校区（校办通知）","source_title":"2013年起施行，2025年12月转载","source_url":"https://cef.bnu.edu.cn/kjfw2/dyzn/ec500e5589db4509ad99720c443d173c.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:55","09:40"],["10:00","10:45"],["10:55","11:40"],["13:30","14:15"],["14:25","15:10"],["15:30","16:15"],["16:25","17:10"],["18:00","18:45"],["18:55","19:40"],["19:50","20:35"],["20:45","21:30"]]},
+  {"id":"ustb","label":"北京科技大学 · 按小节编号","source_title":"教务处主页作息时间表（6大节、每大节2小节），教学楼可能例外","source_url":"https://jwc.ustb.edu.cn/","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:55","10:40"],["10:45","11:30"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:10","17:55"],["18:00","18:45"],["19:30","20:15"],["20:20","21:05"]]},
+  {"id":"cup-bj","label":"中国石油大学（北京）","source_title":"教务处上课时间","source_url":"https://www.cup.edu.cn/jwc/runedu/sksj/index.htm","checked_on":"2026-12-28","times":[["08:00","08:50"],["08:55","09:45"],["10:05","10:55"],["11:00","11:50"],["13:30","14:20"],["14:25","15:15"],["15:30","16:20"],["16:25","17:15"],["18:30","19:20"],["19:25","20:15"],["20:20","21:10"]]},
+  {"id":"tsinghua","label":"清华大学","source_title":"2023本科指南；2026春实际课表互证","source_url":"https://www.zlc.tsinghua.edu.cn/__local/A/73/B3/F9B581686E8C25718ACBB5E35FC_B356B109_2E450E.pdf#page=32","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:50","10:35"],["10:40","11:25"],["11:30","12:15"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:05","17:50"],["17:55","18:40"],["19:20","20:05"],["20:10","20:55"],["21:00","21:45"]]},
+  {"id":"buaa","label":"北京航空航天大学 · 2018两校区表","source_title":"2018官方两校区作息表（较旧，务必核对）","source_url":"https://bhc.buaa.edu.cn/info/1063/2288.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:50","10:35"],["10:40","11:25"],["11:30","12:15"],["14:00","14:45"],["14:50","15:35"],["15:50","16:35"],["16:40","17:25"],["17:30","18:15"],["19:00","19:45"],["19:50","20:35"],["20:40","21:25"],["21:30","22:15"]]},
+  {"id":"cueb","label":"首都经济贸易大学 · 2026秋本科","source_title":"2026-08-28教务处秋季开学通知","source_url":"https://jwc.cueb.edu.cn/jwgg/8029898e6e784447b1213d82b0c8d51f.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:55","10:40"],["10:45","11:30"],["11:35","12:20"],["13:30","14:15"],["14:20","15:05"],["15:25","16:10"],["16:15","17:00"],["18:00","18:45"],["18:50","19:35"],["19:40","20:25"]]},
+  {"id":"blcu-grad","label":"北京语言大学 · 研究生","source_title":"2026-09-03研究生院公布","source_url":"https://yjsy.blcu.edu.cn/info/1085/9269.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:55","09:40"],["10:00","10:45"],["10:55","11:40"],["14:00","14:45"],["14:55","15:40"],["16:00","16:45"],["16:55","17:40"],["18:30","19:15"],["19:25","20:10"],["20:20","21:05"],["21:15","22:00"]]},
+  {"id":"ecnu","label":"华东师范大学（上海）","source_title":"2021年秋季学期起","source_url":"https://yjsy.ecnu.edu.cn/74/b5/c3610a357557/page.htm","checked_on":"2026-12-28","times":[["08:00","08:45"],["08:50","09:35"],["09:50","10:35"],["10:40","11:25"],["11:30","12:15"],["13:00","13:45"],["13:50","14:35"],["14:50","15:35"],["15:40","16:25"],["16:30","17:15"],["18:00","18:45"],["18:50","19:35"],["19:40","20:25"],["20:30","21:15"]]},
+  {"id":"dhu","label":"东华大学 · 松江／延安路（上海）","source_title":"2020-08-31起教学作息","source_url":"https://jw.dhu.edu.cn/2020/0831/c9979a250547/page.psp","checked_on":"2026-12-28","times":[["08:15","09:00"],["09:00","09:45"],["10:05","10:50"],["10:50","11:35"],["13:00","13:45"],["13:45","14:30"],["14:50","15:35"],["15:35","16:20"],["16:20","17:05"],["18:00","18:45"],["18:45","19:30"],["19:50","20:35"],["20:35","21:20"]]}
+];
+const MAX_CUSTOM_SLOTS = 24;
+function validateSlotTimes(times) {
+  if (!Array.isArray(times) || !times.length || times.length > MAX_CUSTOM_SLOTS)
+    throw new Error("请设置 1–24 节课程时间");
+  let prev = "";
+  return times.map((pair, i) => {
+    if (!Array.isArray(pair) || pair.length !== 2 || !pair.every((t) => typeof t === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t))
+        || pair[0] >= pair[1] || (prev && pair[0] < prev))
+      throw new Error("第 " + (i+1) + " 节时间不合法：开始须早于结束，且不能和上一节重叠");
+    prev = pair[1];
+    return pair.slice();
+  });
+}
+function makeSchoolSchedule(id, customTimes) {
+  if (id === "custom") return { id, label: "自定义作息", times: validateSlotTimes(customTimes) };
+  const src = SCHOOL_SCHEDULES.find((s) => s.id === id);
+  if (!src) throw new Error("找不到该学校作息模板");
+  return { ...src, times: validateSlotTimes(src.times) };
+}
+// 保存的是快照而不是仅存学校编号。旧学期/旧备份缺字段时维持原默认表。
+function schoolScheduleFor(term) {
+  return term && term.slot_schedule ? term.slot_schedule : makeSchoolSchedule("default");
+}
+function slotTimesFor(term) {
+  return schoolScheduleFor(term).times;
+}
+function validCourseSlots(c, times) {
+  const a = Number(c.start_slot), b = Number(c.end_slot);
+  return Number.isInteger(a) && Number.isInteger(b) && a >= 1 && a <= b && b <= times.length;
+}
+function requireCourseSlots(c, times) {
+  if (!validCourseSlots(c, times)) throw new Error("课程「" + (c.name || "未命名") + "」节次超出所选作息（1–" + times.length + "节）或顺序不正确，请先调整");
+}
 
 const SLOT_COUNT = SLOT_TIMES.length;
 const DAY_NAMES = ["一", "二", "三", "四", "五", "六", "日"];
@@ -52,9 +110,9 @@ function courseColor(name) {
   return PALETTE[h % PALETTE.length];
 }
 
-return { SLOT_TIMES, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor };
+return { SLOT_TIMES, SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, validateSlotTimes, makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validCourseSlots, requireCourseSlots, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor };
 })();
-const { SLOT_TIMES, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor } = __slots;
+const { SLOT_TIMES, SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, validateSlotTimes, makeSchoolSchedule, schoolScheduleFor, slotTimesFor, validCourseSlots, requireCourseSlots, SLOT_COUNT, DAY_NAMES, EVENT_ICONS, DEFAULT_EVENT_ICON, TIME_STATUS, courseColor } = __slots;
 
 const __notice = (function () {
 // 群通知解析 + 一句话时间解析（纯规则，零依赖，无 LLM）
@@ -695,7 +753,8 @@ const hms = (t) => {
 function weekOn(term, day) {
   const days = Math.round((dayStart(day) - dayStart(term.start_monday)) / 86400000);
   if (days < 0) return 0;
-  return Math.min(Math.floor(days / 7) + 1, term.total_weeks);
+  const week = Math.floor(days / 7) + 1;
+  return week <= term.total_weeks ? week : 0;
 }
 // 倒计时文案（py _remain_text）：<1小时→分钟，<24小时→小时，再上→天+小时
 function remainText(dueAt, now) {
@@ -745,11 +804,13 @@ function mergeIvs(ivs) {
 function dayBusy(term, courses, events, day) {
   const ivs = MEALS.slice();
   if (term) {
+    const SLOT_TIMES = slotTimesFor(term);
     const week = weekOn(term, day);
     if (week >= 1) {
       const dow = dayStart(day).getDay() || 7; // 1=周一…7=周日
       for (const c of courses) {
         if (c.day_of_week !== dow || !(c.weeks || []).includes(week)) continue;
+        if (!validCourseSlots(c, SLOT_TIMES)) continue;
         ivs.push([
           hms(SLOT_TIMES[c.start_slot - 1][0]),
           hms(SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1]),
@@ -1145,14 +1206,14 @@ const __ttfile = (function () {
 //   parseDocxXml(xmlText, total = 20)                      word/document.xml 全文 → { courses, rows, skipped }
 //   parseXlsxParts(sheetXml, sharedStringsXml, total = 20) xl/worksheets/sheetN.xml + xl/sharedStrings.xml → 同上
 // courses 元素与 PC 脚本 timetable.json 完全一致：
-//   { name, teacher, location, day_of_week(1-7), start_slot, end_slot(1-14 越界裁剪), weeks(数字数组) }
+//   { name, teacher, location, day_of_week(1-7), start_slot, end_slot（按所选学校节次校验）, weeks(数字数组) }
 // rows = 表头后实际解析的数据行数（首格「第N节」）；skipped = 表头后跳过的行数
 // （"合并展示课程 / 未排具体节次课程"等杂项区、空行）。total = 学期总周数（默认 20
 // 同 PC 脚本）：周次越界裁掉、空周次补满 1..total。
 // 注意：本文件会被 app/scripts/sync-cf.mjs 以 IIFE segment 拼进云函数 CJS（同
-// notice.js 机制），因此不得 import 任何东西——SLOT_COUNT 硬编码 14（与 slots.js 一致）。
+// notice.js 机制），因此不得 import 任何东西。节次上限由所选学校作息在校对/保存阶段校验。
 
-const SLOT_COUNT = 14; // 节次上限，勿 import slots.js（见上），改作息时两处同步改
+
 const WEEK_TITLE = [ // 表头星期标题 → day_of_week（py dict 同序；同格命中多个时后者覆盖）
   ["星期一", 1], ["星期二", 2], ["星期三", 3], ["星期四", 4],
   ["星期五", 5], ["星期六", 6], ["星期日", 7], ["周日", 7],
@@ -1450,15 +1511,15 @@ function parseDetail(nameLine, detail, day) {
 
 // ============================== 清洗（v1 ai.py _clean_course 原样移植） ==============================
 
-// day 裁到 1-7、节次裁到 1-14（e<s 交换）、周次裁到 1-total 去重排序（空则补满 1..total）
+// day 裁到 1-7、节次最小为1，上限留待页面校验（e<s 交换）、周次裁到 1-total 去重排序（空则补满 1..total）
 function cleanCourse(c, total) {
   if (!c) return null;
   const name = String(c.name || c.course || "").trim();
   if (!name) return null;
   const day = parseInt(c.day_of_week, 10) || 0;
   if (!(day >= 1 && day <= 7)) return null;
-  let s = Math.max(1, Math.min(parseInt(c.start_slot, 10) || 0, SLOT_COUNT));
-  let e = Math.max(1, Math.min(parseInt(c.end_slot, 10) || 0, SLOT_COUNT));
+  let s = Math.max(1, parseInt(c.start_slot, 10) || 0);
+  let e = Math.max(1, parseInt(c.end_slot, 10) || 0);
   if (e < s) {
     const t = s;
     s = e;
@@ -1595,9 +1656,9 @@ const hms = (t) => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 };
-const courseRange = (c) => [
-  hms(SLOT_TIMES[c.start_slot - 1][0]),
-  hms(SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1]),
+const courseRange = (c, term) => [
+  hms(slotTimesFor(term)[c.start_slot - 1][0]),
+  hms(slotTimesFor(term)[c.end_slot - 1][1]),
 ];
 
 // ---------- 学期 ----------
@@ -1608,6 +1669,7 @@ function termOut(t) {
     name: t.name,
     start_monday: t.start_monday,
     total_weeks: t.total_weeks,
+    slot_schedule: schoolScheduleFor(t),
     current_week: currentWeek(t.start_monday, t.total_weeks),
   };
 }
@@ -1707,6 +1769,7 @@ function findCourseConflicts(startAt, endAt, term, courses) {
   if (!term) return [];
   courses = courses || load(K.courses, []);
   if (!courses.length) return [];
+  const SLOT_TIMES = slotTimesFor(term);
   const out = [];
   let day = dateOnly(startAt);
   const last = dateOnly(endAt);
@@ -1716,10 +1779,11 @@ function findCourseConflicts(startAt, endAt, term, courses) {
       const sMin = day === dateOnly(startAt)
         ? toDate(startAt).getHours() * 60 + toDate(startAt).getMinutes() : 0;
       const eMin = day === last
-        ? toDate(endAt).getHours() * 60 + toDate(endAt).getMinutes() + 1 : 24 * 60;
+        ? toDate(endAt).getHours() * 60 + toDate(endAt).getMinutes() : 24 * 60;
       for (const c of courses) {
         if (c.day_of_week !== (dayStart(day).getDay() || 7) || !(c.weeks || []).includes(week))
           continue;
+        if (!validCourseSlots(c, SLOT_TIMES)) continue;
         for (let slot = c.start_slot; slot <= Math.min(c.end_slot, SLOT_TIMES.length); slot++) {
           const [t0, t1] = SLOT_TIMES[slot - 1];
           const a = hms(t0), b = hms(t1);
@@ -1741,11 +1805,12 @@ function findCourseConflicts(startAt, endAt, term, courses) {
   return out;
 }
 
-// 教学周（指定某天）：开学前 0，超总周数封顶
+// 教学周（指定某天）：学期外为0，避免末周课程在假期重复
 function currentWeekOn(term, day) {
   const days = Math.round((dayStart(day) - dayStart(term.start_monday)) / 86400000);
   if (days < 0) return 0;
-  return Math.min(Math.floor(days / 7) + 1, term.total_weeks);
+  const week = Math.floor(days / 7) + 1;
+  return week <= term.total_weeks ? week : 0;
 }
 
 // 时段与已有日程的重叠（排除自身/已取消；精确与仅开始占位，大概/待定不算）
@@ -1773,6 +1838,7 @@ function listConflicts() {
     start_at: isoMin(toDate(e.start_at)), end_at: isoMin(toDate(e.end_at)),
     series_id: e.series_id, multi_day: dateOnly(e.start_at) !== dateOnly(e.end_at),
   });
+  const SLOT_TIMES = slotTimesFor(term);
   const courseItem = (c, day) => {
     const t0 = SLOT_TIMES[c.start_slot - 1][0];
     const t1 = SLOT_TIMES[Math.min(c.end_slot, SLOT_TIMES.length) - 1][1];
@@ -1817,10 +1883,10 @@ function listConflicts() {
   for (let i = 0; i < courses.length; i++) { // 课程 × 课程（手动录入错位常见）
     for (let j = i + 1; j < courses.length; j++) {
       const a = courses[i], b = courses[j];
-      if (a.day_of_week !== b.day_of_week) continue;
+      if (a.day_of_week !== b.day_of_week || !validCourseSlots(a, SLOT_TIMES) || !validCourseSlots(b, SLOT_TIMES)) continue;
       const wa = new Set(a.weeks || []), wb = new Set(b.weeks || []);
       if (![...wa].some((w) => wb.has(w))) continue;
-      const [la, ha] = courseRange(a), [lb, hb] = courseRange(b);
+      const [la, ha] = courseRange(a, term), [lb, hb] = courseRange(b, term);
       if (la < hb && lb < ha) {
         const day = nextDayOf(a.day_of_week);
         items.push({
@@ -2022,6 +2088,11 @@ function importAll(json) {
   if (!data || data.app !== "pintime" || !Array.isArray(data.courses) || !Array.isArray(data.events) || !Array.isArray(data.ddls)) {
     throw new Error("不是「无闲日程表」的备份文件");
   }
+  if ([...data.courses, ...data.events, ...data.ddls].some((x) => !x || typeof x !== "object" || Array.isArray(x))) throw new Error("备份中有无效记录，未恢复任何数据");
+  if (data.term && data.term.slot_schedule) {
+    validateSlotTimes(data.term.slot_schedule.times);
+    for (const c of data.courses) requireCourseSlots(c, slotTimesFor(data.term));
+  }
   save(K.term, data.term || null);
   save(K.courses, data.courses);
   save(K.events, data.events);
@@ -2050,10 +2121,14 @@ function importTimetable(json) {
   const total = (getTerm() || {}).total_weeks || data.total_weeks || 20;
   const allWeeks = Array.from({ length: total }, (_, i) => i + 1);
   const cleaned = [];
+  const times = slotTimesFor(getTerm());
+  for (const c of data.courses) {
+    if (c && c.name && c.day_of_week >= 1 && c.day_of_week <= 7) requireCourseSlots(c, times);
+  }
   for (const c of data.courses) {
     if (!c || !c.name || !(c.day_of_week >= 1 && c.day_of_week <= 7)) continue;
-    const s = Math.max(1, Math.min(c.start_slot || 1, SLOT_TIMES.length));
-    const e = Math.max(1, Math.min(c.end_slot || 1, SLOT_TIMES.length));
+    const s = Number(c.start_slot);
+    const e = Number(c.end_slot);
     const weeks = [...new Set((c.weeks || []).filter((w) => w >= 1 && w <= total))].sort((a, b) => a - b);
     cleaned.push({
       id: nextId(),
@@ -2157,7 +2232,14 @@ function route(method, path, body) {
     // 开学日期必须是周一：填了周中任意一天，自动对齐到那一周的周一
     const d = dayStart(body.start_monday);
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const t = getTerm() || { id: nextId() };
+    // Copy before validation: failed selection must not mutate existing stored term.
+    const oldTerm = getTerm();
+    const slotSchedule = body.slot_schedule
+      ? makeSchoolSchedule(body.slot_schedule.id, body.slot_schedule.times)
+      : schoolScheduleFor(oldTerm);
+    for (const c of listCourses()) requireCourseSlots(c, slotSchedule.times);
+    const t = { ...(oldTerm || { id: nextId() }) };
+    t.slot_schedule = slotSchedule;
     t.name = body.name || "本学期";
     t.start_monday = fmtD(d);
     t.total_weeks = Math.max(1, Math.min(30, body.total_weeks || 20));
@@ -2168,11 +2250,12 @@ function route(method, path, body) {
   if (method === "GET" && path === "/api/courses") return listCourses();
   if (method === "POST" && path === "/api/courses") {
     if (!getTerm()) throw new Error("请先设置学期");
+    requireCourseSlots(body, slotTimesFor(getTerm()));
     const c = { id: nextId() };
     for (const k of COURSE_KEYS) c[k] = body[k] ?? (k === "weeks" ? [] : "");
     c.day_of_week = body.day_of_week;
-    c.start_slot = body.start_slot;
-    c.end_slot = body.end_slot;
+    c.start_slot = Number(body.start_slot);
+    c.end_slot = Number(body.end_slot);
     const cs = load(K.courses, []);
     cs.push(c);
     save(K.courses, cs);
@@ -2183,7 +2266,9 @@ function route(method, path, body) {
     const c = get(cs, Number(m[1]));
     if (!c) throw new Error("课程不存在");
     if (method === "PUT") {
+      requireCourseSlots({ ...c, ...body }, slotTimesFor(getTerm()));
       for (const k of COURSE_KEYS) if (k in body) c[k] = body[k];
+      c.start_slot = Number(c.start_slot); c.end_slot = Number(c.end_slot);
       save(K.courses, cs);
       return { ...c };
     }
@@ -2308,9 +2393,11 @@ function route(method, path, body) {
     if (!getTerm()) throw new Error("请先设置学期");
     if (!Array.isArray(body.courses) || !body.courses.length) throw new Error("没有可导入的课程");
     const cs = load(K.courses, []);
+    for (const b of body.courses) requireCourseSlots(b, slotTimesFor(getTerm()));
     for (const b of body.courses) {
       const c = { id: nextId() };
       for (const k of COURSE_KEYS) c[k] = b[k] ?? (k === "weeks" ? [] : "");
+      c.start_slot = Number(c.start_slot); c.end_slot = Number(c.end_slot);
       cs.push(c);
     }
     save(K.courses, cs);

@@ -22,12 +22,36 @@
       </view>
     </view>
 
-    <button class="save" @click="save">保存</button>
+    <view class="card schedule-card">
+      <view class="card-title">学校上课时间</view>
+      <view class="row">
+        <picker :range="choiceLabels" :value="choiceIndex" @change="chooseSchedule">
+          <view class="val">{{ scheduleLabel }} ▾</view>
+        </picker>
+      </view>
+      <view class="tip">{{ sourceTitle }}<text v-if="sourceUrl" class="copy" @click="copySource">复制官方来源</text></view>
+      <view class="tip">切换作息会重新计算本学期课程的钟点时间，不修改课程节次、名称或周次。请核对校区、学期与官方课表。</view>
+      <view v-for="(pair,i) in times" :key="i" class="row period-row">
+        <text class="label">第 {{ i+1 }} 节</text>
+        <template v-if="isCustom">
+          <picker mode="time" :value="pair[0]" @change="setTime(i,0,$event)"><view class="val">{{ pair[0] }}</view></picker>
+          <text class="sep">至</text>
+          <picker mode="time" :value="pair[1]" @change="setTime(i,1,$event)"><view class="val">{{ pair[1] }}</view></picker>
+        </template>
+        <text v-else>{{ pair[0] }} – {{ pair[1] }}</text>
+      </view>
+      <view v-if="isCustom" class="row">
+        <button class="mini" :disabled="times.length >= maxSlots" @click="addPeriod">＋ 添加一节</button>
+        <button class="mini" :disabled="times.length <= 1" @click="removePeriod">－ 删除末节</button>
+      </view>
+    </view>
+    <button class="save" :disabled="!ready || busy" @click="save">保存</button>
   </view>
 </template>
 
 <script>
 import { api } from "../../utils/api";
+import { SCHOOL_SCHEDULES, MAX_CUSTOM_SLOTS, makeSchoolSchedule, schoolScheduleFor, validateSlotTimes } from "../../utils/slots";
 
 function todayStr() {
   const d = new Date();
@@ -39,24 +63,93 @@ export default {
   data() {
     return {
       form: { name: "本学期", start_monday: todayStr(), total_weeks: 20 },
+      choiceLabels: [...SCHOOL_SCHEDULES.map((p) => p.label), "自定义作息"],
+      choiceIndex: 0,
+      originalSchedule: makeSchoolSchedule("default"),
+      selected: makeSchoolSchedule("default"),
+      times: makeSchoolSchedule("default").times,
+      maxSlots: MAX_CUSTOM_SLOTS,
+      ready: false, busy: false, hasTerm: false,
       weekRange: [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
     };
   },
+  computed: {
+    isCustom() { return this.selected.id === "custom"; },
+    scheduleLabel() { return this.selected.label; },
+    sourceTitle() { return this.selected.source_title || "按你的学校实际节次自行录入"; },
+    sourceUrl() { return this.selected.source_url || ""; },
+  },
+  async onLoad() {
+    try {
+      const t = await api.get("/api/terms");
+      this.form = { name: t.name, start_monday: t.start_monday, total_weeks: t.total_weeks };
+      this.hasTerm = true;
+      this.originalSchedule = schoolScheduleFor(t);
+      this.selected = { ...this.originalSchedule };
+      this.times = this.originalSchedule.times.map((p) => p.slice());
+      const i = SCHOOL_SCHEDULES.findIndex((p) => p.id === this.selected.id);
+      this.choiceIndex = i < 0 ? SCHOOL_SCHEDULES.length : i;
+    } catch (e) {
+      if (!/未设置学期/.test(e.message || "")) {
+        uni.showModal({ title: "读取设置失败", content: "请返回重试，避免覆盖已有学期。", showCancel: false });
+        return;
+      }
+    }
+    this.ready = true;
+  },
   methods: {
+    chooseSchedule(e) {
+      this.choiceIndex = Number(e.detail.value);
+      const p = SCHOOL_SCHEDULES[this.choiceIndex];
+      this.selected = p ? makeSchoolSchedule(p.id) : makeSchoolSchedule("custom", this.times);
+      this.times = this.selected.times.map((x) => x.slice());
+    },
+    setTime(i,j,e) {
+      this.times[i][j] = e.detail.value;
+    },
+    addPeriod() {
+      if (this.times.length >= this.maxSlots) return;
+      const last = this.times[this.times.length-1][1];
+      const [h,m]=last.split(":").map(Number);
+      const start=h*60+m+5, end=start+45;
+      if (end >= 1440) { uni.showToast({title:"已接近午夜，请先调整上一节",icon:"none"}); return; }
+      const fmt=(n)=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+      this.times.push([fmt(start),fmt(end)]);
+    },
+    removePeriod() {
+      if (this.times.length > 1) this.times.pop();
+    },
+    copySource() { uni.setClipboardData({data:this.sourceUrl}); },
     async save() {
+      if (!this.ready || this.busy) return;
+      this.busy = true;
       try {
-        const term = await api.put("/api/terms", this.form);
+        // 仅发送变更，保留已选作息快照，不因软件更新而重载同名模板。
+        const schedule = { id: this.selected.id, times: validateSlotTimes(this.times) };
+        const changed = schedule.id !== this.originalSchedule.id || JSON.stringify(schedule.times) !== JSON.stringify(this.originalSchedule.times);
+        if (this.hasTerm && changed) {
+          const yes = await new Promise((resolve) => uni.showModal({
+            title: "确认切换作息？", content: "原课程与日程保留，课程钟点时间按新表重新计算。节次超出的课程会阻止保存。",
+            success: (r)=>resolve(r.confirm), fail:()=>resolve(false),
+          }));
+          if (!yes) return;
+        }
+        const term = await api.put("/api/terms", { ...this.form, ...((changed || !this.hasTerm) ? { slot_schedule: schedule } : {}) });
         uni.showToast({ title: `已是第 ${term.current_week} 教学周`, icon: "none" });
         setTimeout(() => uni.navigateBack(), 600);
       } catch (e) {
-        uni.showToast({ title: e.message, icon: "none" });
-      }
+        uni.showModal({ title:"保存失败", content:e.message, showCancel:false });
+      } finally { this.busy = false; }
     },
   },
 };
 </script>
 
 <style scoped>
+.schedule-card { margin-top:24rpx; }
+.period-row .label { width:145rpx; }
+.sep { margin:0 16rpx; }
+.period-row { font-size:26rpx; }
 .page {
   padding: 24rpx;
   max-width: 950px; /* 电脑端居中限宽 */

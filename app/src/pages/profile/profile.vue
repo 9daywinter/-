@@ -190,7 +190,7 @@ export default {
     },
     termText() {
       if (!this.term) return "未设置 ›";
-      return `${this.term.name} · 第${this.term.current_week}/${this.term.total_weeks}周`;
+      return `${this.term.name} · 第${this.term.current_week}/${this.term.total_weeks}周 · ${this.term.slot_schedule ? this.term.slot_schedule.label : "原默认作息"}`;
     },
   },
   onShow() {
@@ -246,7 +246,7 @@ export default {
     async exportBackup() {
       let json;
       try {
-        json = await api.request("GET", "/api/backup");
+        json = await api.get("/api/backup");
       } catch (e) {
         uni.showToast({ title: e.message, icon: "none" });
         return;
@@ -298,10 +298,10 @@ export default {
           const f = r.tempFiles && r.tempFiles[0];
           if (!f) return;
           uni.getFileSystemManager().readFile({
-            path: f.path,
+            filePath: f.path,
             encoding: "utf8",
             success: (rr) => {
-              this.importText = String(rr.data || "");
+              this.importText = String(rr.data || "").replace(/^\uFEFF/, "");
               uni.showToast({ title: "已读入，点「替换本机数据」", icon: "none" });
             },
             fail: () => uni.showToast({ title: "读文件失败", icon: "none" }),
@@ -318,7 +318,7 @@ export default {
       }
       let counts;
       try {
-        counts = await api.request("POST", "/api/backup", { json: text });
+        counts = await api.post("/api/backup", { json: text });
       } catch (e) {
         uni.showToast({ title: e.message, icon: "none" });
         return;
@@ -337,7 +337,7 @@ export default {
       }
       let n;
       try {
-        n = await api.request("POST", "/api/timetable/import", { json: text });
+        n = await api.post("/api/timetable/import", { json: text });
       } catch (e) {
         uni.showToast({ title: e.message, icon: "none" });
         return;
